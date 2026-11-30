@@ -101,6 +101,9 @@ describe('[HF-010, EC-004, REG-001] Curated Power Platform Bank & Static Build',
       const css = fs.readFileSync(result.cssPath, 'utf-8');
       assert.ok(css.includes('[hidden]') && css.includes('display: none !important'), 'styles.css must enforce [hidden] { display: none !important }');
 
+      const sw = fs.readFileSync(path.join(tempOut, 'sw.js'), 'utf-8');
+      assert.ok(sw.includes('fetch(event.request)'), 'sw.js must use Network-First strategy');
+
       // Contract check: every store.<method> call in app.ts must exist on createStorageStore
       const { createStorageStore } = await import('../src/core/storageModel.ts');
       const storeInstance = createStorageStore(null) as Record<string, unknown>;

@@ -329,4 +329,64 @@ describe('[HF-001, HF-002, HF-009, NF-001, NF-002] Bridge Loader & Gemini Coach'
     assert.strictEqual(res.ok, false);
     assert.strictEqual(fetchCount, 1, 'Must fail immediately on invalid API key without querying fallback models');
   });
+
+  it('falls back to non-flash text models when all flash models return 503 and lists tried models on total failure [RR-002]', async () => {
+    const mockFetchSuccess = async (url: string) => {
+      if (url.endsWith('/v1beta/models')) {
+        return new Response(
+          JSON.stringify({
+            models: [
+              { name: 'models/gemini-3.8-flash', supportedGenerationMethods: ['generateContent'] },
+              { name: 'models/gemini-2.5-pro', supportedGenerationMethods: ['generateContent'] }
+            ]
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes('gemini-3.8-flash') || url.includes('flash-lite')) {
+        return new Response(JSON.stringify({ error: { message: 'High demand' } }), { status: 503 });
+      }
+      if (url.includes('gemini-2.5-pro')) {
+        return new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                content: {
+                  parts: [{ text: JSON.stringify({ score: 8, strengths: ['Ok'], missingPoints: [], followUpQuestion: 'Next?' }) }]
+                }
+              }
+            ]
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response('{}', { status: 503 });
+    };
+
+    const recovered = await evaluateAnswerWithGemini({
+      apiKey: 'test-key',
+      question: 'Q',
+      seniorRubric: 'R',
+      candidateAnswer: 'Ans',
+      fetchImpl: mockFetchSuccess as typeof fetch
+    });
+    assert.strictEqual(recovered.ok, true);
+    assert.strictEqual(recovered.modelUsed, 'gemini-2.5-pro');
+
+    const always503 = async (url: string) => {
+      if (url.endsWith('/v1beta/models')) {
+        return new Response(JSON.stringify({ models: [{ name: 'models/gemini-3.8-flash', supportedGenerationMethods: ['generateContent'] }] }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ error: { message: 'High demand' } }), { status: 503 });
+    };
+    const failed = await evaluateAnswerWithGemini({
+      apiKey: 'test-key',
+      question: 'Q',
+      seniorRubric: 'R',
+      candidateAnswer: 'Ans',
+      fetchImpl: always503 as typeof fetch
+    });
+    assert.strictEqual(failed.ok, false);
+    assert.ok(failed.error?.includes('Tried:'), `Expected tried models summary, got: ${failed.error}`);
+  });
 });

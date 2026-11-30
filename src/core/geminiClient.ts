@@ -1,7 +1,12 @@
 import type { GeminiEvaluation, GeminiGeneratedQuestion } from './types.ts';
 
 const PRIMARY_GEMINI_MODEL = 'gemini-3.8-flash';
-const STATIC_FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
+const STATIC_FALLBACK_MODELS = [
+  'gemini-3.7-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-2.5-flash-lite',
+  'gemini-2.5-pro'
+];
 const MODELS_LIST_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 interface GeminiModelEntry {
@@ -48,7 +53,7 @@ function isRetryableModelIssue(status: number, message: string): boolean {
 }
 
 /**
- * Filters and ranks live Gemini text flash models descending by version.
+ * Filters and ranks live Gemini text models: active flash models descending first, then pro/other text models.
  */
 export function selectFlashModelCascade(models: GeminiModelEntry[]): string[] {
   if (!Array.isArray(models) || models.length === 0) return [];
@@ -60,7 +65,7 @@ export function selectFlashModelCascade(models: GeminiModelEntry[]): string[] {
         ? m.supportedGenerationMethods.includes('generateContent')
         : true;
       return (
-        name.includes('flash') &&
+        name.includes('gemini') &&
         supportsGen &&
         !name.includes('tts') &&
         !name.includes('audio') &&
@@ -69,17 +74,21 @@ export function selectFlashModelCascade(models: GeminiModelEntry[]): string[] {
         !name.includes('live') &&
         !name.includes('realtime') &&
         !name.includes('embedding') &&
-        !name.includes('vision-preview')
+        !name.includes('vision-preview') &&
+        !name.includes('robotics') &&
+        !name.includes('computer-use') &&
+        !name.includes('deep-research')
       );
     })
     .map((m) => {
       const cleanName = (m.name || '').replace(/^models\//, '');
-      const match = cleanName.match(/gemini-(\d+(?:\.\d+)?)-flash/i);
+      const isFlash = cleanName.toLowerCase().includes('flash') ? 1 : 0;
+      const match = cleanName.match(/gemini-(\d+(?:\.\d+)?)/i);
       const versionNum = match ? parseFloat(match[1]) : 0;
-      return { cleanName, versionNum };
+      return { cleanName, isFlash, versionNum };
     });
 
-  filtered.sort((a, b) => b.versionNum - a.versionNum);
+  filtered.sort((a, b) => b.isFlash - a.isFlash || b.versionNum - a.versionNum);
   return Array.from(new Set(filtered.map((m) => m.cleanName)));
 }
 
@@ -109,6 +118,7 @@ async function callGeminiJson<T>(
 
   // Always start fresh with the primary model on every click (stateless fallback)
   const candidateModels: string[] = [PRIMARY_GEMINI_MODEL];
+  const triedSummary: string[] = [];
   let queriedLiveModels = false;
   let lastError = 'Failed to contact Gemini API.';
 
@@ -140,6 +150,7 @@ async function callGeminiJson<T>(
           const parsed = JSON.parse(extractJsonText(rawText)) as T;
           return { ok: true, data: parsed, modelUsed: modelId };
         }
+        triedSummary.push(`${modelId}:empty`);
         lastError = `Model ${modelId} returned an empty response.`;
       } else {
         let detail = '';
@@ -149,6 +160,7 @@ async function callGeminiJson<T>(
         } catch {
           // Ignore non-JSON error body
         }
+        triedSummary.push(`${modelId}:${response.status}`);
         lastError = `Gemini API returned HTTP ${response.status}${detail}`;
 
         // Fail fast on auth errors or non-retryable client errors
@@ -157,6 +169,7 @@ async function callGeminiJson<T>(
         }
       }
     } catch (err) {
+      triedSummary.push(`${modelId}:network`);
       lastError = err instanceof Error ? err.message : 'Failed to contact Gemini API.';
     }
 
@@ -171,7 +184,10 @@ async function callGeminiJson<T>(
     }
   }
 
-  return { ok: false, error: lastError };
+  return {
+    ok: false,
+    error: `${lastError} (Tried: ${triedSummary.join(', ')})`
+  };
 }
 
 /**
