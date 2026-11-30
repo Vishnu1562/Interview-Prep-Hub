@@ -101,7 +101,7 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 ### [HF-010] Static Build Pipeline (`docs/` GitHub Pages Output)
 - **Preconditions**: TypeScript source modules in `src/` and data files in `src/data/`.
 - **Action**: Execute `npm run build`.
-- **Expected Result**: Emits valid static `docs/index.html`, `docs/styles.css`, `docs/app.js`, `docs/data/power-platform.json`, `docs/data/fallback-profiles.json`, `docs/data/fallback-jobs.json`, `docs/favicon.svg`, `docs/manifest.webmanifest`, `docs/sw.js`, and `docs/.nojekyll` with zero raw template placeholders.
+- **Expected Result**: Emits valid static `docs/index.html`, `docs/styles.css`, `docs/app.js`, `docs/data/power-platform.json`, `docs/data/fallback-profiles.json`, `docs/data/fallback-jobs.json`, `docs/favicon.svg`, `docs/manifest.webmanifest`, `docs/sw.js`, and `docs/.nojekyll` with zero raw template placeholders, and `#theme-toggle` renders a vector SVG sun/moon icon button.
 - **Final State**: Ready for `file://` preview, local HTTP preview, and GitHub Pages deployment.
 
 ---

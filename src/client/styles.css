@@ -136,6 +136,12 @@ html, body {
   color: var(--text);
 }
 
+.theme-icon-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+}
+
 .main-shell {
   max-width: 1200px;
   margin: 0 auto;
