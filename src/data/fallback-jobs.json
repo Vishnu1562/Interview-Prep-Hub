@@ -1,0 +1,1320 @@
+{
+  "generatedAt": "2026-11-20T05:06:09.036Z",
+  "totalJobsCount": 32,
+  "profiles": [
+    {
+      "id": "power-platform",
+      "name": "Power Platform Job Radar",
+      "accentColor": "#742774",
+      "jobsCount": 42
+    },
+    {
+      "id": "full-stack",
+      "name": "Full Stack Developer Job Radar",
+      "accentColor": "#0284c7",
+      "jobsCount": 123
+    },
+    {
+      "id": "java-backend",
+      "name": "Java & Spring Boot Developer Job Radar",
+      "accentColor": "#ea580c",
+      "jobsCount": 66
+    },
+    {
+      "id": "plsql-developer",
+      "name": "PL/SQL Developer Job Radar",
+      "accentColor": "#0d9488",
+      "jobsCount": 17
+    }
+  ],
+  "jobsByProfile": {
+    "power-platform": [
+      {
+        "id": "job-30a8629d",
+        "profileId": "power-platform",
+        "title": "Power BI Technical Consultant",
+        "company": "Unify Dots",
+        "location": "Remote Worldwide",
+        "url": "https://weworkremotely.com/remote-jobs/unify-dots-power-bi-technical-consultant",
+        "tags": [
+          "[Dataverse]",
+          "[Dynamics 365]"
+        ],
+        "source": "weworkremotely",
+        "description": "Headquarters: Pune, Maharashtra, India",
+        "scrapedAt": "2026-11-20 03:05:31",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "remote",
+        "isTargetCompany": false
+      },
+      {
+        "id": "jsearch-SGIydTRDelFESkw3ODNXaEFBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxZVTFyUWpWeVozaEhNMEZCUlZFMlVtd3piMUIwVjI5VE9UaFdibWx0ZG1keE9XTklRbW80ZEVOWGNtVlpiblkyVnpGTVppMUVlVVk0U21sSVExUjBkVGw1VGpsSmFWaFBSazFJY0RkVU4xWlBabkI2VkdGdE5WbENjMXAyUjJGcVRsbE1lVUZIYkROTVpIcDVaREpNZWxkUmRGOU9jRFZNY1RKTGEyZ3lSV3RHU0dNNFNXZ1NGemx5YWw5aGRYcERSSEZ4Y1RWT2IxQnJZelo1T0VGckdpSkJTRTR3UlRkR1VGODNkVkpzUVc5MVVtVlBTRXQ0ZWpsVFVqQlZTMDF6Wm1SQjoyZDk3MzgxMA",
+        "profileId": "power-platform",
+        "title": "PowerApps",
+        "company": "capco",
+        "location": "India",
+        "url": "https://www.jobleads.com/in/job/powerapps--india--ed751aa52cd7e5c0bb3efc10862d513fd",
+        "tags": [
+          "[Canvas Apps]",
+          "[Power Automate]",
+          "[Dataverse]",
+          "[SharePoint Online]",
+          "[M365 / PL-400]",
+          "[Model-Driven]"
+        ],
+        "source": "jobleads",
+        "description": "Key Responsibilities:\n• Design, develop, and deploy applications using Microsoft Power Apps (Canvas Apps & Model-Driven Apps).\n• Build and automate business processes using Power Automate .\n• Integrate Power Apps with SharePoint, Dataverse, SQL Serve",
+        "scrapedAt": "2026-11-20 03:05:31",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "domestic",
+        "isTargetCompany": false
+      },
+      {
+        "id": "jsearch-Mi1qc0dlWVRFSWdZYTdSNEFBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxXVFU1Y25aVVZrVXRiRU5mVFhoTE4zWmpOekZLYkY5eFZHSTFUREJST0dodGRETkVhSHBrWlY5VmNWcFViRXR3ZUU1Q1pIQjRiRVJRTWtOWFJXZDNTRTVZWDJkV1NrUlNaV0pYWlRCeE9YUTNWRUpOTm5kb2EwTkNaV0UxVDJWV2N6QlhOSHA1WlVwbk1GVTJRMWxaVEZkM1Z6VXhjRUUzVEdGSGVGVXpaa05VYVRGR1NHZ1NGemx5YWw5aGRYcERSSEZ4Y1RWT2IxQnJZelo1T0VGckdpSkJTRTR3UlRkRlRrcHJUMjFIVXpad2IyRXdPWGszTTBweVVESnZka3BwZG1wUjoxNTJiZTI2Mg",
+        "profileId": "power-platform",
+        "title": "Application Developer Dynamics 365 And Power Platform",
+        "company": "Centrilogic",
+        "location": "Hyderabad, Telangana, India",
+        "url": "https://www.jobleads.com/in/job/application-developer-dynamics-365-and-power-platform--hyderabad--e5ce8394f0203fc5b9dcf9fd8f8e9fad8",
+        "tags": [
+          "[Canvas Apps]",
+          "[Power Automate]",
+          "[Dataverse]",
+          "[Model-Driven]",
+          "[Power Pages]",
+          "[PCF]",
+          "[Dynamics 365]"
+        ],
+        "source": "jobleads",
+        "description": "Centrilogic in Hyderabad, India, seeks an experienced Dynamics 365 CRM/Power Platform developer to design, implement, and maintain scalable business apps and automations. You will craft model-driven and canvas Power Apps, integrate with REST/SOAP ser",
+        "scrapedAt": "2026-11-20 03:05:31",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "domestic",
+        "isTargetCompany": false
+      },
+      {
+        "id": "jsearch-dk44dEJwTm1qcXRiTFpVUUFBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxXVXRHY1c5T2RuTTFZVXBIV1hOeVZFeHBVRE4zWmxoQlExYzNjbEV6VGpsNVJVZG9ZalJqTW1wQ01Ea3ROVVp4ZW1OR1VtaGFXa1ppWmtSSFpXTnlObXhUYW5rMWJWRXhlbmRCVkdnM1pIa3dMUzFWVFVwMVJXWnZiR0ZhY1dOTWVtMTZWRUU0UkVKbmVrMU9hMlE1VEdwUVpXUkphakZ1T1hkTU0zZHVaMlF6TTFGS1QwOFNGeTFNYWw5aGRFZDNTVGhRYXpWT2IxQndOWHBtY1VFMEdpSkJTRTR3UlRkSFVVd3hRek5DTFdSUmNsTllTRmxoYldOWlVGSkJaRFpZYmpoUjpjZDVkOGMxZg",
+        "profileId": "power-platform",
+        "title": "POWER PLATFORM ENGINEER (JUNIOR / SENIOR)",
+        "company": "VRINDA INTERNATIONAL",
+        "location": "Erode, Tamil Nadu, India",
+        "url": "https://in.linkedin.com/jobs/view/power-platform-engineer-junior-senior-at-vrinda-international-4492403032",
+        "tags": [
+          "[Canvas Apps]",
+          "[Power Automate]",
+          "[Dataverse]",
+          "[SharePoint Online]",
+          "[M365 / PL-400]",
+          "[Model-Driven]"
+        ],
+        "source": "linkedin",
+        "description": "Summary\nWe are seeking a dynamic Power Platform Engineer to join our IT Services team, operating at either a junior or senior level depending on experience. This pivotal role focuses on leveraging Microsoft's low-code ecosystem to design, develop, an",
+        "scrapedAt": "2026-11-20 03:05:31",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "domestic",
+        "isTargetCompany": false
+      },
+      {
+        "id": "jsearch-ZFQ4WDh3UkhqU3pJSjJmZ0FBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxXa0pCUTFwdWRsOHlUV0pLYjFkbGFURXRTMlZETVRGc1FWWjNjVWR0Y20xUlVUWkxVRzQ0YjBVM09WOVVaMmRoT1cxT1gwRjBiRFpWYVhCd1MweDBiMGhNWXpVNFZVSTJabHBDYTNGS09IQkxNalZ1YlZnek5GSjFWRXRuUW1rM1UzTnlVSGt4TlUxd2VEUlhWVWhoZDNWM1VYbEVhazFaU1V4NWFIRlBhV3BCVm1kcFgxQVNGeTFNYWw5aGRFZDNTVGhRYXpWT2IxQndOWHBtY1VFMEdpSkJTRTR3UlRkRldtOHlXamRLYVc5MlZXRlJibm96UjBkVldIcGFkMlp2WVRObjoxMWQwNjE3ZQ",
+        "profileId": "power-platform",
+        "title": "Power Platform Architect - Power Automate, Power Apps, Copilot",
+        "company": "MEEDEN LABS PRIVATE LIMITED",
+        "location": "Hyderabad, Telangana, India",
+        "url": "https://www.shine.com/jobs/power-platform-architect-power-automate-power-apps-copilot/meeden-labs-private-limited/20085405",
+        "tags": [
+          "[Power Automate]",
+          "[Copilot Studio]"
+        ],
+        "source": "shine",
+        "description": "As a Power Platform Architect, you will lead the design and implementation of innovative solutions using Microsoft Power Platform technologies, significantly impacting business efficiency and process optimization. Your contributions will guide the in",
+        "scrapedAt": "2026-11-20 03:05:31",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "domestic",
+        "isTargetCompany": false
+      },
+      {
+        "id": "jsearch-LUh1ekpiLUNQQ1o2TmVUOEFBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxZVjlOU1dndFVrdElNRWwyVlhwdVptNXpZVFptVFZoS1VuTmpPRXRsVlVRMWRtUXhkVzFDUlRRNWJYQklNMU5pUzJVNWJYTjNWVXBNWlVReE9XbEZWblF3V1RWWGNVaFpjbmxZVUhKQmR6UnBTemRhTlZGbVRtaFNNRlV5WVhBMFNYTjRRWGxYZVhSb1NIQlRSWGhZUWtka2FuRnhWRVY0VVdOblgwb3pOWFZqYW13d1ZXZ1NGeTFNYWw5aGRFZDNTVGhRYXpWT2IxQndOWHBtY1VFMEdpSkJTRTR3UlRkR1l6VnJXRzFPWDFoZlZHVXlaVVJ0U1MwNU9IaFNXa1V4Y0hsbjpiODk4NDZmYw",
+        "profileId": "power-platform",
+        "title": "Truetech - Functional Lead - Power Platform",
+        "company": "Truetech Solutions Private Limited",
+        "location": "India",
+        "url": "https://in.talent.com/view?id=646534399880923666",
+        "tags": [
+          "[Canvas Apps]",
+          "[Power Automate]",
+          "[Dataverse]",
+          "[SharePoint Online]",
+          "[M365 / PL-400]",
+          "[Model-Driven]",
+          "[Power Pages]",
+          "[Dynamics 365]"
+        ],
+        "source": "talent.com",
+        "description": "Job Description:\n\nWe are looking for an experienced Power Platform Developer with 7+ years of experience in designing, developing, and implementing business applications and workflow automation using Power Apps and Power Automate.\n\nKey Responsibiliti",
+        "scrapedAt": "2026-11-20 03:05:31",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "domestic",
+        "isTargetCompany": false
+      },
+      {
+        "id": "job-f33e083",
+        "profileId": "power-platform",
+        "title": "Lead Engineer, Software Enterprise Solutions",
+        "company": "Tech Company",
+        "location": "Remote Worldwide",
+        "url": "https://himalayas.app/companies/vuori-inc/jobs/lead-engineer-software-enterprise-solutions",
+        "tags": [
+          "[Dynamics 365]"
+        ],
+        "source": "himalayas",
+        "description": "We are seeking a seasoned and strategic Lead Engineer for Microsoft Dynamics 365 Finance & Operations.",
+        "scrapedAt": "2026-11-19 11:16:42",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "remote",
+        "isTargetCompany": false
+      },
+      {
+        "id": "jsearch-T1piWXgtbXZfV2pSdFlyLUFBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxZbWxuY2pGclYwNXBZVzlNWmtJMFdGVnZha3BvWW1GS05Vb3ljR3hCTkRRMlFWY3hTWGhLTlRsVmJUSlRkR0o1TUdSaVJGSnRVRFZPY3pCV1ZuaHhPVWRLZDB4YUxVbHFTblJvVFdadGNEVTJXR0ZaUVMxeWF6TlhOR0Z6ZEVFNVYwZFRYMDl6YTJkcFYyNU5iREpUTTJvMmNsZGlNbVp1TUZJNGJVdHpWV0kyZDFNeFkxVVNGM05rYmkxaGNUZG1SMlJJU210UVNWQXlaa056YVZGakdpSkJTRTR3UlRkSWVVMUtVWEZsT0c1c1pYZHNXVU5pVjJFeWFEUnhNbUpHZFZCMzoyNWU0NjkyYQ",
+        "profileId": "power-platform",
+        "title": "Application Developer - Microsoft Power Platform (Digital Workplace) (COT)",
+        "company": "Liebherr CMCtec India Private Limited",
+        "location": "Pune, Maharashtra, India",
+        "url": "https://www.liebherr.com/en-int/j/careers/job-vacancies/82228-en-5370610",
+        "tags": [
+          "[Canvas Apps]",
+          "[Power Automate]",
+          "[SharePoint Online]",
+          "[M365 / PL-400]",
+          "[Model-Driven]"
+        ],
+        "source": "liebherr",
+        "description": "Creating passion: your responsibilities\n\nRoles & Responsibilities :\n• Design and develop solutions using Microsoft Power Platform (Power Apps, Power Automate)\n• Collaborate with Business Analysts and stakeholders to gather and refine requirements\n• E",
+        "scrapedAt": "2026-11-19 11:12:56",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "domestic",
+        "isTargetCompany": false
+      }
+    ],
+    "full-stack": [
+      {
+        "id": "gh-gitlab-8775136002",
+        "profileId": "full-stack",
+        "title": "Staff Backend Engineer, India",
+        "company": "GitLab",
+        "location": "Bangalore, India",
+        "url": "https://job-boards.greenhouse.io/gitlab/jobs/8775136002",
+        "tags": [
+          "[PostgreSQL]"
+        ],
+        "source": "gitlab careers",
+        "description": "GitLab is the intelligent orchestration platform for DevSecOps. GitLab enables organizations to increase developer productivity, improve operational efficiency, reduce security and compliance risk,",
+        "scrapedAt": "2026-11-20 03:05:39",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "domestic",
+        "isTargetCompany": true
+      },
+      {
+        "id": "gh-gitlab-8781299002",
+        "profileId": "full-stack",
+        "title": "Staff Software Engineer - NLP",
+        "company": "GitLab",
+        "location": "Bangalore, India",
+        "url": "https://job-boards.greenhouse.io/gitlab/jobs/8781299002",
+        "tags": [
+          "[PostgreSQL]"
+        ],
+        "source": "gitlab careers",
+        "description": "GitLab is the intelligent orchestration platform for DevSecOps. GitLab enables organizations to increase developer productivity, improve operational efficiency, reduce security and compliance risk,",
+        "scrapedAt": "2026-11-20 03:05:39",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "domestic",
+        "isTargetCompany": true
+      },
+      {
+        "id": "gh-gitlab-8632446002",
+        "profileId": "full-stack",
+        "title": "Staff Software Engineer, Security Foundations",
+        "company": "GitLab",
+        "location": "Bangalore, India",
+        "url": "https://job-boards.greenhouse.io/gitlab/jobs/8632446002",
+        "tags": [
+          "[PostgreSQL]"
+        ],
+        "source": "gitlab careers",
+        "description": "GitLab is the intelligent orchestration platform for DevSecOps. GitLab enables organizations to increase developer productivity, improve operational efficiency, reduce security and compliance risk,",
+        "scrapedAt": "2026-11-20 03:05:39",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "domestic",
+        "isTargetCompany": true
+      },
+      {
+        "id": "remoteok-1137805",
+        "profileId": "full-stack",
+        "title": "SEO Full Stack Engineer",
+        "company": "Treatwell",
+        "location": "Worldwide Remote",
+        "url": "https://remoteok.com/remote-jobs/remote-seo-full-stack-engineer-treatwell-1137805",
+        "tags": [
+          "[PostgreSQL]"
+        ],
+        "source": "remoteok",
+        "description": "We're looking for a full-stack engineer to join our Product Engineering team, reporting to one of the Engineering Managers of the Marketplace area, with a dotted line to the Marketing SEO Manager, focused on supporting the Growth and Marketing are",
+        "scrapedAt": "2026-11-20 03:05:39",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "remote",
+        "isTargetCompany": false
+      },
+      {
+        "id": "job-136e8147",
+        "profileId": "full-stack",
+        "title": "Senior Analytics Engineer",
+        "company": "Tebra",
+        "location": "Remote Worldwide",
+        "url": "https://weworkremotely.com/remote-jobs/tebra-senior-analytics-engineer",
+        "tags": [
+          "[GitHub]"
+        ],
+        "source": "weworkremotely",
+        "description": "Headquarters: United States - Remote\n\nTebra only initiates contact with candidates via email from an official Tebra email address (@",
+        "scrapedAt": "2026-11-20 03:05:39",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "remote",
+        "isTargetCompany": false
+      },
+      {
+        "id": "job-63cda4a9",
+        "profileId": "full-stack",
+        "title": "Solutions Engineer",
+        "company": "Backblaze External Website",
+        "location": "Remote Worldwide",
+        "url": "https://weworkremotely.com/remote-jobs/backblaze-external-website-solutions-engineer",
+        "tags": [
+          "[Full Stack]"
+        ],
+        "source": "weworkremotely",
+        "description": "Headquarters: United States",
+        "scrapedAt": "2026-11-20 03:05:39",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "remote",
+        "isTargetCompany": false
+      },
+      {
+        "id": "job-12c160d7",
+        "profileId": "full-stack",
+        "title": "Finance Systems Engineer",
+        "company": "Go1 Australia",
+        "location": "Remote Worldwide",
+        "url": "https://weworkremotely.com/remote-jobs/go1-australia-finance-systems-engineer",
+        "tags": [
+          "[Full Stack]"
+        ],
+        "source": "weworkremotely",
+        "description": "Headquarters: Australia",
+        "scrapedAt": "2026-11-20 03:05:39",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "remote",
+        "isTargetCompany": true
+      },
+      {
+        "id": "job-1085b01a",
+        "profileId": "full-stack",
+        "title": "Staff Software Engineer, OS Integration",
+        "company": "Mozilla",
+        "location": "Remote Worldwide",
+        "url": "https://weworkremotely.com/remote-jobs/mozilla-staff-software-engineer-os-integration",
+        "tags": [
+          "[Full Stack]"
+        ],
+        "source": "weworkremotely",
+        "description": "Headquarters: Netherlands",
+        "scrapedAt": "2026-11-20 03:05:39",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "remote",
+        "isTargetCompany": false
+      }
+    ],
+    "java-backend": [
+      {
+        "id": "remoteok-1137805",
+        "profileId": "java-backend",
+        "title": "SEO Full Stack Engineer",
+        "company": "Treatwell",
+        "location": "Worldwide Remote",
+        "url": "https://remoteok.com/remote-jobs/remote-seo-full-stack-engineer-treatwell-1137805",
+        "tags": [
+          "[Spring Boot]",
+          "[Java]",
+          "[PostgreSQL]",
+          "[React]"
+        ],
+        "source": "remoteok",
+        "description": "We're looking for a full-stack engineer to join our Product Engineering team, reporting to one of the Engineering Managers of the Marketplace area, with a dotted line to the Marketing SEO Manager, focused on supporting the Growth and Marketing are",
+        "scrapedAt": "2026-11-20 03:05:47",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "remote",
+        "isTargetCompany": false
+      },
+      {
+        "id": "gh-stripe-8130876",
+        "profileId": "java-backend",
+        "title": "Software Engineer, New Grad",
+        "company": "Stripe",
+        "location": "Bangalore",
+        "url": "https://stripe.com/jobs/search?gh_jid=8130876",
+        "tags": [
+          "[Java]"
+        ],
+        "source": "stripe careers",
+        "description": "Who we are\nAbout Stripe\nStripe is a technology company focused on improving the conditions for economic growth and prosperity. We build progr",
+        "scrapedAt": "2026-11-20 03:05:47",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "remote",
+        "isTargetCompany": true
+      },
+      {
+        "id": "gh-elastic-8362973",
+        "profileId": "java-backend",
+        "title": "Senior Support Engineer",
+        "company": "Elastic",
+        "location": "Bangalore, India",
+        "url": "https://jobs.elastic.co/jobs?gh_jid=8362973&gh_jid=8362973",
+        "tags": [
+          "[Java]",
+          "[Microservices]",
+          "[Docker]",
+          "[Python / Shell]"
+        ],
+        "source": "elastic careers",
+        "description": "Elastic, the Search AI Company, enables everyone to find the answers they need in real time, using all their data, at scale — unleashing the potential of businesses and people. The Elastic Search AI",
+        "scrapedAt": "2026-11-20 03:05:47",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "domestic",
+        "isTargetCompany": true
+      },
+      {
+        "id": "jsearch-ekZhNVZ3QTFWYjM3SjRVaUFBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxXVGR5V0haS1IwdHdhemhpZWpGaWN6QjBZM05xVm5WNFMycG5WM1JEY0ZGcWRIbExNRmRVVGs5SVpYZHZUbWhKZW5kc1FtcDFUbmxHVDFOQlJ6WTVYelZYWjJSeVEyRldUaTE0U1hWaGFGZzFiRXRmU200eU1rOVhVelZaVUdkSmJWcHFVV1ZTWld0Vk1rNVBZWFZ1VkY5NU5GZDVNRU5SVVRSVFdtMDNYMlJKTVVWRWVYZ1NGMEkzYmw5aGRXbHNRWFUzYzIxTVVWQXlkR3B5ZVZGSkdpSkJTRTR3UlRkSWJtTnJSWE5ETW5KSU5XNVBaMDFPTTBwSlIzazRiMjFRTVVaMzoyNTc1NzcxZA",
+        "profileId": "java-backend",
+        "title": "Java Fullstack Developer",
+        "company": "Kumaran Systems",
+        "location": "Madhavaram, Telangana, India",
+        "url": "https://in.linkedin.com/jobs/view/java-fullstack-developer-at-kumaran-systems-4492064899",
+        "tags": [
+          "[Spring Boot]",
+          "[Java]",
+          "[Microservices]",
+          "[REST APIs]",
+          "[PostgreSQL]",
+          "[Docker]"
+        ],
+        "source": "linkedin",
+        "description": "About Us\n\nKumaran Systems: Engineering Future-Ready Transformations Since 1992, Kumaran Systems has been helping enterprises bridge the past and the future, reimagining legacy systems and embracing AI-led possibilities. With over 34 years of delivery",
+        "scrapedAt": "2026-11-20 03:05:47",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "domestic",
+        "isTargetCompany": false
+      },
+      {
+        "id": "jsearch-aml4bndrSThWQnVXemxVOUFBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxXVXh1ZGt4SWVUQjBSSGhEYnprMlRtczVSQzFmUWxKSllrbEJNWFp2ZEdWcGRrdGtja2xSUkdsd01rMTZRVEZqWTI1TlIwWlNiRUV6VkRack5FaENhVFUyZVZaNVMxTnNNa05TYmtNemJUTkNPV3g2Y0VveU0zRTFkbk13VlRCSk56Tk1aa010WTBSdmJYbFRka1JZV1ZVM01XWjRkVlI2VG5CSGVFNVBWRzh3ZFZWeVFYUVNGMEkzYmw5aGRXbHNRWFUzYzIxTVVWQXlkR3B5ZVZGSkdpSkJTRTR3UlRkSE4wTk9hVzg0VFdGcWNFcE9WREZIVlRCWE1WZDVWMGxYWVdobjo4ZjRlYjk2MA",
+        "profileId": "java-backend",
+        "title": "Advanced Java Backend Developer",
+        "company": "Xoriant",
+        "location": "Pune, Maharashtra, India",
+        "url": "https://careers.xoriant.com/in/en/job/XAAXAAGBXOR2600001861EXTERNALENIN/Advanced-Java-Backend-Developer",
+        "tags": [
+          "[Spring Boot]",
+          "[Java]",
+          "[Microservices]",
+          "[PostgreSQL]",
+          "[Docker]",
+          "[Spring Security / JWT]"
+        ],
+        "source": "careers - xoriant",
+        "description": "JD:\n\nAs an Advanced Java Backend Developer at Hilti, you will independently design and deliver high-complexity backend services for the On!Track asset management platform. You will lead technical initiatives, influence service architecture, optimize",
+        "scrapedAt": "2026-11-20 03:05:47",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "domestic",
+        "isTargetCompany": false
+      },
+      {
+        "id": "jsearch-M0VOQjVQMFJLOUN0a0l0b0FBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxXbUpNTkVVeU1tTTNWM1ppUjB0WmJqVkZNM1ZYYzBkRVZsSldVbWhpV2t0bmVFZ3liMUF0VW1KbU1WWjNMV0Z5V21oU2R6ZFVaRUkzUVhRM2IyTXdMVlJ2U1VOQlVWQktNVXRhZWpkSmVrNUNUMWxNU25WT09FWlNNMTlHVWt0Mk1UZHJWVzh5ZGxKR1VrMWtiM0pRTXkxUlJrNVFOWEZzYkRKM2VYSXhTVVZxZWxwUk0ySVNGME5pYmw5aGRTMTRSamRIZWpWT2IxQXdjRkJKTUZGWkdpSkJTRTR3UlRkRldUZHpPRGRuUm1vMVVXbDFlV0kxU2tvMk9WTm1iMFZwTkVSMzo3YmY0ZjU5NA",
+        "profileId": "java-backend",
+        "title": "Spring Boot & Terraform Video Game Developer for Retail",
+        "company": "Hartworth Heaford Recruitment",
+        "location": "Puri, Odisha, India",
+        "url": "https://www.shine.com/jobs/spring-boot-terraform-video-game-developer-for-retail/hartworth-heaford-recruitment/20092694?jobtype=cr&position_in_results=19",
+        "tags": [
+          "[Spring Boot]"
+        ],
+        "source": "shine",
+        "description": "Spring Boot & Terraform Video Game Developer for Retail\n\nCompany: Hartworth Heaford Recruitment\nJob Location: Puri, Odisha, India\nEmployment Type: Full-time\nSalary: 55.5L71L a year\n\nHartworth Heaford Recruitment is hiring a Spring Boot & Terraform Vi",
+        "scrapedAt": "2026-11-20 03:05:47",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "domestic",
+        "isTargetCompany": false
+      },
+      {
+        "id": "jsearch-TUQ3UnJwaWdhWW9FRzJnQUFBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxXazlFVjNsQmNVRllZVWhtVTFWbk1EUkViak5EUkdKaVoxUXdRM2xtVFVzelkwZzNRMDAxWlVkSmNtWlNZMUZhZEZsT1ZXdEZUSGhGVVU5SWVIZEdjWEF0WkhwaFNtWkJkMlJaY1VSRmFtOVVPRVF0Y0c0NGRrbDRVRUpEZW5OR2IzVk9kbmx5Y1VjeE0ydDNPWGhOZFVsZlRWRnVVUzF2VjNVdFdYVTViMGMzVm5WVWF6SVNGME5pYmw5aGRTMTRSamRIZWpWT2IxQXdjRkJKTUZGWkdpSkJTRTR3UlRkRlQybFVlVE5OWlhodlUyZzRhM2hJUTFsa1JVTnZlVzFXUlROQjpiZDRiY2I3OA",
+        "profileId": "java-backend",
+        "title": "Spring Boot Technical Lead - Hibernate",
+        "company": "HCLTech",
+        "location": "India",
+        "url": "https://www.glassdoor.co.in/job-listing/jv?jl=1010292506806",
+        "tags": [
+          "[Spring Boot]",
+          "[Java]",
+          "[Hibernate/JPA]",
+          "[Microservices]",
+          "[Docker]"
+        ],
+        "source": "glassdoor",
+        "description": "Job Summary\n\nOVERVIEW OF THE ROLE\n\nAs a Java Microservices Developer at HCLTech, you will play a critical role in designing, developing, and maintaining scalable enterprise applications using modern Java technologies. Your expertise will contribute d",
+        "scrapedAt": "2026-11-20 03:05:47",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "domestic",
+        "isTargetCompany": true
+      },
+      {
+        "id": "jsearch-YmxoLUQtZWVicFZtQk4tRUFBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxZWFpxWWpaSGFWVmpVMmhNT0RKUVRVcGtaVzUwUzFKU1JYazNOV0ZMVkVwelZVUnNSRTlSTTNCNU5XbHlXSEZKZDFoS1gzTnVXVEZqZUVoSFgzaDBaMEpxTFc5T2NFWTVVbU5MY0hWVVlUbHlUVlIwT1dvMWNsQndUSFJ0WW0xWmRsWlpUV05TT0RaVE5XUllWbXBNV25reU5qTjBZVVJZYVRCNk5VOVJVVzE1YVdab09WSVNGMjkwY2kxaGNWOUNTMTloY25KMVJWQjJkVWhrWjBGUkdpSkJTRTR3UlRkSWVVdHFXSEpmZVZOT1R6RmtkMmhrTnprNFFVVlJjMjlCVUc1Ujo5OTZiZTNhMA",
+        "profileId": "java-backend",
+        "title": "Software Engineer_Java_SpringBoot_Microservices_ReactJS",
+        "company": "Lowes",
+        "location": "Bengaluru, Karnataka, India",
+        "url": "https://talent.lowes.com/in/en/job/JR-02685686/Software-Engineer-Java-SpringBoot-Microservices-ReactJS",
+        "tags": [
+          "[Spring Boot]",
+          "[Java]",
+          "[Microservices]",
+          "[REST APIs]",
+          "[PostgreSQL]",
+          "[Docker]",
+          "[React]"
+        ],
+        "source": "lowe's careers",
+        "description": "Innovate in Bengaluru\n\nThis position is based at our on-site office in Bengaluru. Lowe's offers an ultramodern work environment, complete with cutting-edge technology, collaborative workspaces, an on-site gym and clinic, and other perks to enhance yo",
+        "scrapedAt": "2026-11-19 11:16:53",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "domestic",
+        "isTargetCompany": false
+      }
+    ],
+    "plsql-developer": [
+      {
+        "id": "job-30a8629d",
+        "profileId": "plsql-developer",
+        "title": "Power BI Technical Consultant",
+        "company": "Unify Dots",
+        "location": "Remote Worldwide",
+        "url": "https://weworkremotely.com/remote-jobs/unify-dots-power-bi-technical-consultant",
+        "tags": [
+          "[Oracle ADF]",
+          "[Power BI]"
+        ],
+        "source": "weworkremotely",
+        "description": "Headquarters: Pune, Maharashtra, India",
+        "scrapedAt": "2026-11-20 03:05:55",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "remote",
+        "isTargetCompany": false
+      },
+      {
+        "id": "job-d86d075",
+        "profileId": "plsql-developer",
+        "title": "Senior Software Engineer",
+        "company": "DRFIRST COM INC",
+        "location": "Remote Worldwide",
+        "url": "https://weworkremotely.com/remote-jobs/drfirst-com-inc-senior-software-engineer",
+        "tags": [
+          "[Oracle SQL]",
+          "[Java]",
+          "[CI/CD & Git]"
+        ],
+        "source": "weworkremotely",
+        "description": "Headquarters: United States\n\nURL:",
+        "scrapedAt": "2026-11-20 03:05:55",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "remote",
+        "isTargetCompany": false
+      },
+      {
+        "id": "remoteok-1137554",
+        "profileId": "plsql-developer",
+        "title": "Accounting Operations",
+        "company": "Plaid",
+        "location": "Worldwide Remote",
+        "url": "https://remoteok.com/remote-jobs/remote-accounting-operations-plaid-1137554",
+        "tags": [
+          "[Oracle ADF]"
+        ],
+        "source": "remoteok",
+        "description": "We believe that the way people interact with their finances will drastically improve in the next few years. We're dedicated to empowering this transformation by building the tools and experiences that thousands of develo",
+        "scrapedAt": "2026-11-20 03:05:55",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "remote",
+        "isTargetCompany": false
+      },
+      {
+        "id": "remoteok-1137155",
+        "profileId": "plsql-developer",
+        "title": "Oracle Fusion Cloud Lead — Logistics & Supply Chain Management",
+        "company": "Tessera Labs",
+        "location": "Worldwide Remote",
+        "url": "https://remoteok.com/remote-jobs/remote-oracle-fusion-cloud-lead-logistics-supply-chain-management-tessera-labs-1137155",
+        "tags": [
+          "[Oracle SQL]"
+        ],
+        "source": "remoteok",
+        "description": "Oracle Fusion Cloud Lead — Logistics & Supply Chain Management Greenfield Oracle Fusion Implementation Company T",
+        "scrapedAt": "2026-11-20 03:05:55",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "remote",
+        "isTargetCompany": false
+      },
+      {
+        "id": "gh-stripe-8273713",
+        "profileId": "plsql-developer",
+        "title": "Corporate Accounting Analyst (Bangalore)",
+        "company": "Stripe",
+        "location": "Bengaluru",
+        "url": "https://stripe.com/jobs/search?gh_jid=8273713",
+        "tags": [
+          "[Oracle SQL]"
+        ],
+        "source": "stripe careers",
+        "description": "Who we are\nAbout Stripe\nStripe is a financial infrastructure platform for businesses. Millions of companies—from the world's largest enter",
+        "scrapedAt": "2026-11-20 03:05:55",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "remote",
+        "isTargetCompany": true
+      },
+      {
+        "id": "gh-stripe-8324207",
+        "profileId": "plsql-developer",
+        "title": "Processing Cost Analyst",
+        "company": "Stripe",
+        "location": "IN-Bengaluru",
+        "url": "https://stripe.com/jobs/search?gh_jid=8324207",
+        "tags": [
+          "[Oracle SQL]",
+          "[Power BI]",
+          "[Python]"
+        ],
+        "source": "stripe careers",
+        "description": "Who we are\nAbout Stripe\nStripe is a financial infrastructure platform for businesses. Millions of companies—from the world's largest enterpri",
+        "scrapedAt": "2026-11-20 03:05:55",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "remote",
+        "isTargetCompany": true
+      },
+      {
+        "id": "jsearch-Y1A2bl9NM1NadGg0TVRxY0FBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxXVVpYVW5wUk9WVlJRMlU1Tmw5TWJqQkhhRlJ4VERabFN6ZFVRM3B1V0c1TVoxVXhWMWRyUlY5MlkxTjZSSEJuZVc1SU1ucEtMVGRMWkhac2NreHZlRkl0VXpCQ1ZYZHhhbEk0VmpWM1VHSktOQzFvTkdVdFVVUldOQzFMVVVadk15MWxWRjlNWnkweWNXVlpTbVZLTVRCUlVtTnBURUpMYTBRMFIyMVlUMGt5U1V4cWFFSVNGMFJ5Ymw5aGNUTXpTalpQZEhGMGMxQnNUbkY2Y1ZGdkdpSkJTRTR3UlRkR01rbGFXREIwUW0xNkxVMU9NRWhhZEc0eVNWOTJNa0V5U1hWbjo5YmQ3Y2UxYQ",
+        "profileId": "plsql-developer",
+        "title": "PL/SQL Developer",
+        "company": "Tata Consultancy Services",
+        "location": "Bengaluru, Karnataka, India",
+        "url": "https://in.linkedin.com/jobs/view/pl-sql-developer-at-tata-consultancy-services-4482917931",
+        "tags": [
+          "[PL/SQL]",
+          "[Oracle SQL]"
+        ],
+        "source": "linkedin",
+        "description": "Greetings from TCS!\n\nTCS is hiring for PL/SQL Developer\n\nDesired Experience Range: 5 + Years\n\nJob Location: Bangalore\n\nMust-Have**\n\n(Ideally should not be more than 3-5)\n• At least 10 years of development work experience in Oracle PLSQL based Data wa",
+        "scrapedAt": "2026-11-20 03:05:55",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "domestic",
+        "isTargetCompany": false
+      },
+      {
+        "id": "jsearch-bDlKVzVZTHY3Z2xnZXUxWUFBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxZVTEyZVdObVZXaGphVFpTUlZwNE1rSlliMDB3WDFoVGJGUjZkMlEwVlhsdmMyNWxWMGs1Ukc5bFdXaHlOVGRSVW5KeU4yMW9XalV4UVdwQk1qSmxWMWhUYVRndE4zaFJkVkp6ZDFVeE0zRlhSbmh6TTI1bk4zRnJNVXQxVWxkRFVWOWZOblZCVDBNNFZYbHpTVUZFYmpsRlpVRnVVM2x4VVdwVWVrdzViRzFpU0hoblpYRVNGMFJ5Ymw5aGNUTXpTalpQZEhGMGMxQnNUbkY2Y1ZGdkdpSkJTRTR3UlRkR2FURm9WREZhVm1WaVFpMVdPVUpwTjA5SWRXWmtlVEZEV2sxUjo5MzEzMjBkMg",
+        "profileId": "plsql-developer",
+        "title": "PL/SQL Developer | Remote | Jobs In India",
+        "company": "DigitalXNode",
+        "location": "India",
+        "url": "https://digitalxnode.com/jobs/plsql-developer-jobs-india-remote/",
+        "tags": [
+          "[PL/SQL]",
+          "[Oracle SQL]",
+          "[CI/CD & Git]"
+        ],
+        "source": "digitalxnode",
+        "description": "Company Overview\n\nDigitalXnode helps companies find the right people for their technology and business needs. We connect clients with skilled professionals for permanent hiring and staff augmentation across different projects.\n\nJob Summary\n\nWe are lo",
+        "scrapedAt": "2026-11-20 03:05:55",
+        "dateGroup": "2026-11-19",
+        "dateLabel": "Today's Batch",
+        "tier": "domestic",
+        "isTargetCompany": false
+      }
+    ]
+  },
+  "allJobs": [
+    {
+      "id": "job-30a8629d",
+      "profileId": "power-platform",
+      "title": "Power BI Technical Consultant",
+      "company": "Unify Dots",
+      "location": "Remote Worldwide",
+      "url": "https://weworkremotely.com/remote-jobs/unify-dots-power-bi-technical-consultant",
+      "tags": [
+        "[Dataverse]",
+        "[Dynamics 365]"
+      ],
+      "source": "weworkremotely",
+      "description": "Headquarters: Pune, Maharashtra, India",
+      "scrapedAt": "2026-11-20 03:05:31",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "remote",
+      "isTargetCompany": false
+    },
+    {
+      "id": "jsearch-SGIydTRDelFESkw3ODNXaEFBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxZVTFyUWpWeVozaEhNMEZCUlZFMlVtd3piMUIwVjI5VE9UaFdibWx0ZG1keE9XTklRbW80ZEVOWGNtVlpiblkyVnpGTVppMUVlVVk0U21sSVExUjBkVGw1VGpsSmFWaFBSazFJY0RkVU4xWlBabkI2VkdGdE5WbENjMXAyUjJGcVRsbE1lVUZIYkROTVpIcDVaREpNZWxkUmRGOU9jRFZNY1RKTGEyZ3lSV3RHU0dNNFNXZ1NGemx5YWw5aGRYcERSSEZ4Y1RWT2IxQnJZelo1T0VGckdpSkJTRTR3UlRkR1VGODNkVkpzUVc5MVVtVlBTRXQ0ZWpsVFVqQlZTMDF6Wm1SQjoyZDk3MzgxMA",
+      "profileId": "power-platform",
+      "title": "PowerApps",
+      "company": "capco",
+      "location": "India",
+      "url": "https://www.jobleads.com/in/job/powerapps--india--ed751aa52cd7e5c0bb3efc10862d513fd",
+      "tags": [
+        "[Canvas Apps]",
+        "[Power Automate]",
+        "[Dataverse]",
+        "[SharePoint Online]",
+        "[M365 / PL-400]",
+        "[Model-Driven]"
+      ],
+      "source": "jobleads",
+      "description": "Key Responsibilities:\n• Design, develop, and deploy applications using Microsoft Power Apps (Canvas Apps & Model-Driven Apps).\n• Build and automate business processes using Power Automate .\n• Integrate Power Apps with SharePoint, Dataverse, SQL Serve",
+      "scrapedAt": "2026-11-20 03:05:31",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "domestic",
+      "isTargetCompany": false
+    },
+    {
+      "id": "jsearch-Mi1qc0dlWVRFSWdZYTdSNEFBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxXVFU1Y25aVVZrVXRiRU5mVFhoTE4zWmpOekZLYkY5eFZHSTFUREJST0dodGRETkVhSHBrWlY5VmNWcFViRXR3ZUU1Q1pIQjRiRVJRTWtOWFJXZDNTRTVZWDJkV1NrUlNaV0pYWlRCeE9YUTNWRUpOTm5kb2EwTkNaV0UxVDJWV2N6QlhOSHA1WlVwbk1GVTJRMWxaVEZkM1Z6VXhjRUUzVEdGSGVGVXpaa05VYVRGR1NHZ1NGemx5YWw5aGRYcERSSEZ4Y1RWT2IxQnJZelo1T0VGckdpSkJTRTR3UlRkRlRrcHJUMjFIVXpad2IyRXdPWGszTTBweVVESnZka3BwZG1wUjoxNTJiZTI2Mg",
+      "profileId": "power-platform",
+      "title": "Application Developer Dynamics 365 And Power Platform",
+      "company": "Centrilogic",
+      "location": "Hyderabad, Telangana, India",
+      "url": "https://www.jobleads.com/in/job/application-developer-dynamics-365-and-power-platform--hyderabad--e5ce8394f0203fc5b9dcf9fd8f8e9fad8",
+      "tags": [
+        "[Canvas Apps]",
+        "[Power Automate]",
+        "[Dataverse]",
+        "[Model-Driven]",
+        "[Power Pages]",
+        "[PCF]",
+        "[Dynamics 365]"
+      ],
+      "source": "jobleads",
+      "description": "Centrilogic in Hyderabad, India, seeks an experienced Dynamics 365 CRM/Power Platform developer to design, implement, and maintain scalable business apps and automations. You will craft model-driven and canvas Power Apps, integrate with REST/SOAP ser",
+      "scrapedAt": "2026-11-20 03:05:31",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "domestic",
+      "isTargetCompany": false
+    },
+    {
+      "id": "jsearch-dk44dEJwTm1qcXRiTFpVUUFBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxXVXRHY1c5T2RuTTFZVXBIV1hOeVZFeHBVRE4zWmxoQlExYzNjbEV6VGpsNVJVZG9ZalJqTW1wQ01Ea3ROVVp4ZW1OR1VtaGFXa1ppWmtSSFpXTnlObXhUYW5rMWJWRXhlbmRCVkdnM1pIa3dMUzFWVFVwMVJXWnZiR0ZhY1dOTWVtMTZWRUU0UkVKbmVrMU9hMlE1VEdwUVpXUkphakZ1T1hkTU0zZHVaMlF6TTFGS1QwOFNGeTFNYWw5aGRFZDNTVGhRYXpWT2IxQndOWHBtY1VFMEdpSkJTRTR3UlRkSFVVd3hRek5DTFdSUmNsTllTRmxoYldOWlVGSkJaRFpZYmpoUjpjZDVkOGMxZg",
+      "profileId": "power-platform",
+      "title": "POWER PLATFORM ENGINEER (JUNIOR / SENIOR)",
+      "company": "VRINDA INTERNATIONAL",
+      "location": "Erode, Tamil Nadu, India",
+      "url": "https://in.linkedin.com/jobs/view/power-platform-engineer-junior-senior-at-vrinda-international-4492403032",
+      "tags": [
+        "[Canvas Apps]",
+        "[Power Automate]",
+        "[Dataverse]",
+        "[SharePoint Online]",
+        "[M365 / PL-400]",
+        "[Model-Driven]"
+      ],
+      "source": "linkedin",
+      "description": "Summary\nWe are seeking a dynamic Power Platform Engineer to join our IT Services team, operating at either a junior or senior level depending on experience. This pivotal role focuses on leveraging Microsoft's low-code ecosystem to design, develop, an",
+      "scrapedAt": "2026-11-20 03:05:31",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "domestic",
+      "isTargetCompany": false
+    },
+    {
+      "id": "jsearch-ZFQ4WDh3UkhqU3pJSjJmZ0FBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxXa0pCUTFwdWRsOHlUV0pLYjFkbGFURXRTMlZETVRGc1FWWjNjVWR0Y20xUlVUWkxVRzQ0YjBVM09WOVVaMmRoT1cxT1gwRjBiRFpWYVhCd1MweDBiMGhNWXpVNFZVSTJabHBDYTNGS09IQkxNalZ1YlZnek5GSjFWRXRuUW1rM1UzTnlVSGt4TlUxd2VEUlhWVWhoZDNWM1VYbEVhazFaU1V4NWFIRlBhV3BCVm1kcFgxQVNGeTFNYWw5aGRFZDNTVGhRYXpWT2IxQndOWHBtY1VFMEdpSkJTRTR3UlRkRldtOHlXamRLYVc5MlZXRlJibm96UjBkVldIcGFkMlp2WVRObjoxMWQwNjE3ZQ",
+      "profileId": "power-platform",
+      "title": "Power Platform Architect - Power Automate, Power Apps, Copilot",
+      "company": "MEEDEN LABS PRIVATE LIMITED",
+      "location": "Hyderabad, Telangana, India",
+      "url": "https://www.shine.com/jobs/power-platform-architect-power-automate-power-apps-copilot/meeden-labs-private-limited/20085405",
+      "tags": [
+        "[Power Automate]",
+        "[Copilot Studio]"
+      ],
+      "source": "shine",
+      "description": "As a Power Platform Architect, you will lead the design and implementation of innovative solutions using Microsoft Power Platform technologies, significantly impacting business efficiency and process optimization. Your contributions will guide the in",
+      "scrapedAt": "2026-11-20 03:05:31",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "domestic",
+      "isTargetCompany": false
+    },
+    {
+      "id": "jsearch-LUh1ekpiLUNQQ1o2TmVUOEFBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxZVjlOU1dndFVrdElNRWwyVlhwdVptNXpZVFptVFZoS1VuTmpPRXRsVlVRMWRtUXhkVzFDUlRRNWJYQklNMU5pUzJVNWJYTjNWVXBNWlVReE9XbEZWblF3V1RWWGNVaFpjbmxZVUhKQmR6UnBTemRhTlZGbVRtaFNNRlV5WVhBMFNYTjRRWGxYZVhSb1NIQlRSWGhZUWtka2FuRnhWRVY0VVdOblgwb3pOWFZqYW13d1ZXZ1NGeTFNYWw5aGRFZDNTVGhRYXpWT2IxQndOWHBtY1VFMEdpSkJTRTR3UlRkR1l6VnJXRzFPWDFoZlZHVXlaVVJ0U1MwNU9IaFNXa1V4Y0hsbjpiODk4NDZmYw",
+      "profileId": "power-platform",
+      "title": "Truetech - Functional Lead - Power Platform",
+      "company": "Truetech Solutions Private Limited",
+      "location": "India",
+      "url": "https://in.talent.com/view?id=646534399880923666",
+      "tags": [
+        "[Canvas Apps]",
+        "[Power Automate]",
+        "[Dataverse]",
+        "[SharePoint Online]",
+        "[M365 / PL-400]",
+        "[Model-Driven]",
+        "[Power Pages]",
+        "[Dynamics 365]"
+      ],
+      "source": "talent.com",
+      "description": "Job Description:\n\nWe are looking for an experienced Power Platform Developer with 7+ years of experience in designing, developing, and implementing business applications and workflow automation using Power Apps and Power Automate.\n\nKey Responsibiliti",
+      "scrapedAt": "2026-11-20 03:05:31",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "domestic",
+      "isTargetCompany": false
+    },
+    {
+      "id": "job-f33e083",
+      "profileId": "power-platform",
+      "title": "Lead Engineer, Software Enterprise Solutions",
+      "company": "Tech Company",
+      "location": "Remote Worldwide",
+      "url": "https://himalayas.app/companies/vuori-inc/jobs/lead-engineer-software-enterprise-solutions",
+      "tags": [
+        "[Dynamics 365]"
+      ],
+      "source": "himalayas",
+      "description": "We are seeking a seasoned and strategic Lead Engineer for Microsoft Dynamics 365 Finance & Operations.",
+      "scrapedAt": "2026-11-19 11:16:42",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "remote",
+      "isTargetCompany": false
+    },
+    {
+      "id": "jsearch-T1piWXgtbXZfV2pSdFlyLUFBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxZbWxuY2pGclYwNXBZVzlNWmtJMFdGVnZha3BvWW1GS05Vb3ljR3hCTkRRMlFWY3hTWGhLTlRsVmJUSlRkR0o1TUdSaVJGSnRVRFZPY3pCV1ZuaHhPVWRLZDB4YUxVbHFTblJvVFdadGNEVTJXR0ZaUVMxeWF6TlhOR0Z6ZEVFNVYwZFRYMDl6YTJkcFYyNU5iREpUTTJvMmNsZGlNbVp1TUZJNGJVdHpWV0kyZDFNeFkxVVNGM05rYmkxaGNUZG1SMlJJU210UVNWQXlaa056YVZGakdpSkJTRTR3UlRkSWVVMUtVWEZsT0c1c1pYZHNXVU5pVjJFeWFEUnhNbUpHZFZCMzoyNWU0NjkyYQ",
+      "profileId": "power-platform",
+      "title": "Application Developer - Microsoft Power Platform (Digital Workplace) (COT)",
+      "company": "Liebherr CMCtec India Private Limited",
+      "location": "Pune, Maharashtra, India",
+      "url": "https://www.liebherr.com/en-int/j/careers/job-vacancies/82228-en-5370610",
+      "tags": [
+        "[Canvas Apps]",
+        "[Power Automate]",
+        "[SharePoint Online]",
+        "[M365 / PL-400]",
+        "[Model-Driven]"
+      ],
+      "source": "liebherr",
+      "description": "Creating passion: your responsibilities\n\nRoles & Responsibilities :\n• Design and develop solutions using Microsoft Power Platform (Power Apps, Power Automate)\n• Collaborate with Business Analysts and stakeholders to gather and refine requirements\n• E",
+      "scrapedAt": "2026-11-19 11:12:56",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "domestic",
+      "isTargetCompany": false
+    },
+    {
+      "id": "gh-gitlab-8775136002",
+      "profileId": "full-stack",
+      "title": "Staff Backend Engineer, India",
+      "company": "GitLab",
+      "location": "Bangalore, India",
+      "url": "https://job-boards.greenhouse.io/gitlab/jobs/8775136002",
+      "tags": [
+        "[PostgreSQL]"
+      ],
+      "source": "gitlab careers",
+      "description": "GitLab is the intelligent orchestration platform for DevSecOps. GitLab enables organizations to increase developer productivity, improve operational efficiency, reduce security and compliance risk,",
+      "scrapedAt": "2026-11-20 03:05:39",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "domestic",
+      "isTargetCompany": true
+    },
+    {
+      "id": "gh-gitlab-8781299002",
+      "profileId": "full-stack",
+      "title": "Staff Software Engineer - NLP",
+      "company": "GitLab",
+      "location": "Bangalore, India",
+      "url": "https://job-boards.greenhouse.io/gitlab/jobs/8781299002",
+      "tags": [
+        "[PostgreSQL]"
+      ],
+      "source": "gitlab careers",
+      "description": "GitLab is the intelligent orchestration platform for DevSecOps. GitLab enables organizations to increase developer productivity, improve operational efficiency, reduce security and compliance risk,",
+      "scrapedAt": "2026-11-20 03:05:39",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "domestic",
+      "isTargetCompany": true
+    },
+    {
+      "id": "gh-gitlab-8632446002",
+      "profileId": "full-stack",
+      "title": "Staff Software Engineer, Security Foundations",
+      "company": "GitLab",
+      "location": "Bangalore, India",
+      "url": "https://job-boards.greenhouse.io/gitlab/jobs/8632446002",
+      "tags": [
+        "[PostgreSQL]"
+      ],
+      "source": "gitlab careers",
+      "description": "GitLab is the intelligent orchestration platform for DevSecOps. GitLab enables organizations to increase developer productivity, improve operational efficiency, reduce security and compliance risk,",
+      "scrapedAt": "2026-11-20 03:05:39",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "domestic",
+      "isTargetCompany": true
+    },
+    {
+      "id": "remoteok-1137805",
+      "profileId": "full-stack",
+      "title": "SEO Full Stack Engineer",
+      "company": "Treatwell",
+      "location": "Worldwide Remote",
+      "url": "https://remoteok.com/remote-jobs/remote-seo-full-stack-engineer-treatwell-1137805",
+      "tags": [
+        "[PostgreSQL]"
+      ],
+      "source": "remoteok",
+      "description": "We're looking for a full-stack engineer to join our Product Engineering team, reporting to one of the Engineering Managers of the Marketplace area, with a dotted line to the Marketing SEO Manager, focused on supporting the Growth and Marketing are",
+      "scrapedAt": "2026-11-20 03:05:39",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "remote",
+      "isTargetCompany": false
+    },
+    {
+      "id": "job-136e8147",
+      "profileId": "full-stack",
+      "title": "Senior Analytics Engineer",
+      "company": "Tebra",
+      "location": "Remote Worldwide",
+      "url": "https://weworkremotely.com/remote-jobs/tebra-senior-analytics-engineer",
+      "tags": [
+        "[GitHub]"
+      ],
+      "source": "weworkremotely",
+      "description": "Headquarters: United States - Remote\n\nTebra only initiates contact with candidates via email from an official Tebra email address (@",
+      "scrapedAt": "2026-11-20 03:05:39",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "remote",
+      "isTargetCompany": false
+    },
+    {
+      "id": "job-63cda4a9",
+      "profileId": "full-stack",
+      "title": "Solutions Engineer",
+      "company": "Backblaze External Website",
+      "location": "Remote Worldwide",
+      "url": "https://weworkremotely.com/remote-jobs/backblaze-external-website-solutions-engineer",
+      "tags": [
+        "[Full Stack]"
+      ],
+      "source": "weworkremotely",
+      "description": "Headquarters: United States",
+      "scrapedAt": "2026-11-20 03:05:39",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "remote",
+      "isTargetCompany": false
+    },
+    {
+      "id": "job-12c160d7",
+      "profileId": "full-stack",
+      "title": "Finance Systems Engineer",
+      "company": "Go1 Australia",
+      "location": "Remote Worldwide",
+      "url": "https://weworkremotely.com/remote-jobs/go1-australia-finance-systems-engineer",
+      "tags": [
+        "[Full Stack]"
+      ],
+      "source": "weworkremotely",
+      "description": "Headquarters: Australia",
+      "scrapedAt": "2026-11-20 03:05:39",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "remote",
+      "isTargetCompany": true
+    },
+    {
+      "id": "job-1085b01a",
+      "profileId": "full-stack",
+      "title": "Staff Software Engineer, OS Integration",
+      "company": "Mozilla",
+      "location": "Remote Worldwide",
+      "url": "https://weworkremotely.com/remote-jobs/mozilla-staff-software-engineer-os-integration",
+      "tags": [
+        "[Full Stack]"
+      ],
+      "source": "weworkremotely",
+      "description": "Headquarters: Netherlands",
+      "scrapedAt": "2026-11-20 03:05:39",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "remote",
+      "isTargetCompany": false
+    },
+    {
+      "id": "remoteok-1137805",
+      "profileId": "java-backend",
+      "title": "SEO Full Stack Engineer",
+      "company": "Treatwell",
+      "location": "Worldwide Remote",
+      "url": "https://remoteok.com/remote-jobs/remote-seo-full-stack-engineer-treatwell-1137805",
+      "tags": [
+        "[Spring Boot]",
+        "[Java]",
+        "[PostgreSQL]",
+        "[React]"
+      ],
+      "source": "remoteok",
+      "description": "We're looking for a full-stack engineer to join our Product Engineering team, reporting to one of the Engineering Managers of the Marketplace area, with a dotted line to the Marketing SEO Manager, focused on supporting the Growth and Marketing are",
+      "scrapedAt": "2026-11-20 03:05:47",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "remote",
+      "isTargetCompany": false
+    },
+    {
+      "id": "gh-stripe-8130876",
+      "profileId": "java-backend",
+      "title": "Software Engineer, New Grad",
+      "company": "Stripe",
+      "location": "Bangalore",
+      "url": "https://stripe.com/jobs/search?gh_jid=8130876",
+      "tags": [
+        "[Java]"
+      ],
+      "source": "stripe careers",
+      "description": "Who we are\nAbout Stripe\nStripe is a technology company focused on improving the conditions for economic growth and prosperity. We build progr",
+      "scrapedAt": "2026-11-20 03:05:47",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "remote",
+      "isTargetCompany": true
+    },
+    {
+      "id": "gh-elastic-8362973",
+      "profileId": "java-backend",
+      "title": "Senior Support Engineer",
+      "company": "Elastic",
+      "location": "Bangalore, India",
+      "url": "https://jobs.elastic.co/jobs?gh_jid=8362973&gh_jid=8362973",
+      "tags": [
+        "[Java]",
+        "[Microservices]",
+        "[Docker]",
+        "[Python / Shell]"
+      ],
+      "source": "elastic careers",
+      "description": "Elastic, the Search AI Company, enables everyone to find the answers they need in real time, using all their data, at scale — unleashing the potential of businesses and people. The Elastic Search AI",
+      "scrapedAt": "2026-11-20 03:05:47",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "domestic",
+      "isTargetCompany": true
+    },
+    {
+      "id": "jsearch-ekZhNVZ3QTFWYjM3SjRVaUFBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxXVGR5V0haS1IwdHdhemhpZWpGaWN6QjBZM05xVm5WNFMycG5WM1JEY0ZGcWRIbExNRmRVVGs5SVpYZHZUbWhKZW5kc1FtcDFUbmxHVDFOQlJ6WTVYelZYWjJSeVEyRldUaTE0U1hWaGFGZzFiRXRmU200eU1rOVhVelZaVUdkSmJWcHFVV1ZTWld0Vk1rNVBZWFZ1VkY5NU5GZDVNRU5SVVRSVFdtMDNYMlJKTVVWRWVYZ1NGMEkzYmw5aGRXbHNRWFUzYzIxTVVWQXlkR3B5ZVZGSkdpSkJTRTR3UlRkSWJtTnJSWE5ETW5KSU5XNVBaMDFPTTBwSlIzazRiMjFRTVVaMzoyNTc1NzcxZA",
+      "profileId": "java-backend",
+      "title": "Java Fullstack Developer",
+      "company": "Kumaran Systems",
+      "location": "Madhavaram, Telangana, India",
+      "url": "https://in.linkedin.com/jobs/view/java-fullstack-developer-at-kumaran-systems-4492064899",
+      "tags": [
+        "[Spring Boot]",
+        "[Java]",
+        "[Microservices]",
+        "[REST APIs]",
+        "[PostgreSQL]",
+        "[Docker]"
+      ],
+      "source": "linkedin",
+      "description": "About Us\n\nKumaran Systems: Engineering Future-Ready Transformations Since 1992, Kumaran Systems has been helping enterprises bridge the past and the future, reimagining legacy systems and embracing AI-led possibilities. With over 34 years of delivery",
+      "scrapedAt": "2026-11-20 03:05:47",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "domestic",
+      "isTargetCompany": false
+    },
+    {
+      "id": "jsearch-aml4bndrSThWQnVXemxVOUFBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxXVXh1ZGt4SWVUQjBSSGhEYnprMlRtczVSQzFmUWxKSllrbEJNWFp2ZEdWcGRrdGtja2xSUkdsd01rMTZRVEZqWTI1TlIwWlNiRUV6VkRack5FaENhVFUyZVZaNVMxTnNNa05TYmtNemJUTkNPV3g2Y0VveU0zRTFkbk13VlRCSk56Tk1aa010WTBSdmJYbFRka1JZV1ZVM01XWjRkVlI2VG5CSGVFNVBWRzh3ZFZWeVFYUVNGMEkzYmw5aGRXbHNRWFUzYzIxTVVWQXlkR3B5ZVZGSkdpSkJTRTR3UlRkSE4wTk9hVzg0VFdGcWNFcE9WREZIVlRCWE1WZDVWMGxYWVdobjo4ZjRlYjk2MA",
+      "profileId": "java-backend",
+      "title": "Advanced Java Backend Developer",
+      "company": "Xoriant",
+      "location": "Pune, Maharashtra, India",
+      "url": "https://careers.xoriant.com/in/en/job/XAAXAAGBXOR2600001861EXTERNALENIN/Advanced-Java-Backend-Developer",
+      "tags": [
+        "[Spring Boot]",
+        "[Java]",
+        "[Microservices]",
+        "[PostgreSQL]",
+        "[Docker]",
+        "[Spring Security / JWT]"
+      ],
+      "source": "careers - xoriant",
+      "description": "JD:\n\nAs an Advanced Java Backend Developer at Hilti, you will independently design and deliver high-complexity backend services for the On!Track asset management platform. You will lead technical initiatives, influence service architecture, optimize",
+      "scrapedAt": "2026-11-20 03:05:47",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "domestic",
+      "isTargetCompany": false
+    },
+    {
+      "id": "jsearch-M0VOQjVQMFJLOUN0a0l0b0FBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxXbUpNTkVVeU1tTTNWM1ppUjB0WmJqVkZNM1ZYYzBkRVZsSldVbWhpV2t0bmVFZ3liMUF0VW1KbU1WWjNMV0Z5V21oU2R6ZFVaRUkzUVhRM2IyTXdMVlJ2U1VOQlVWQktNVXRhZWpkSmVrNUNUMWxNU25WT09FWlNNMTlHVWt0Mk1UZHJWVzh5ZGxKR1VrMWtiM0pRTXkxUlJrNVFOWEZzYkRKM2VYSXhTVVZxZWxwUk0ySVNGME5pYmw5aGRTMTRSamRIZWpWT2IxQXdjRkJKTUZGWkdpSkJTRTR3UlRkRldUZHpPRGRuUm1vMVVXbDFlV0kxU2tvMk9WTm1iMFZwTkVSMzo3YmY0ZjU5NA",
+      "profileId": "java-backend",
+      "title": "Spring Boot & Terraform Video Game Developer for Retail",
+      "company": "Hartworth Heaford Recruitment",
+      "location": "Puri, Odisha, India",
+      "url": "https://www.shine.com/jobs/spring-boot-terraform-video-game-developer-for-retail/hartworth-heaford-recruitment/20092694?jobtype=cr&position_in_results=19",
+      "tags": [
+        "[Spring Boot]"
+      ],
+      "source": "shine",
+      "description": "Spring Boot & Terraform Video Game Developer for Retail\n\nCompany: Hartworth Heaford Recruitment\nJob Location: Puri, Odisha, India\nEmployment Type: Full-time\nSalary: 55.5L71L a year\n\nHartworth Heaford Recruitment is hiring a Spring Boot & Terraform Vi",
+      "scrapedAt": "2026-11-20 03:05:47",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "domestic",
+      "isTargetCompany": false
+    },
+    {
+      "id": "jsearch-TUQ3UnJwaWdhWW9FRzJnQUFBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxXazlFVjNsQmNVRllZVWhtVTFWbk1EUkViak5EUkdKaVoxUXdRM2xtVFVzelkwZzNRMDAxWlVkSmNtWlNZMUZhZEZsT1ZXdEZUSGhGVVU5SWVIZEdjWEF0WkhwaFNtWkJkMlJaY1VSRmFtOVVPRVF0Y0c0NGRrbDRVRUpEZW5OR2IzVk9kbmx5Y1VjeE0ydDNPWGhOZFVsZlRWRnVVUzF2VjNVdFdYVTViMGMzVm5WVWF6SVNGME5pYmw5aGRTMTRSamRIZWpWT2IxQXdjRkJKTUZGWkdpSkJTRTR3UlRkRlQybFVlVE5OWlhodlUyZzRhM2hJUTFsa1JVTnZlVzFXUlROQjpiZDRiY2I3OA",
+      "profileId": "java-backend",
+      "title": "Spring Boot Technical Lead - Hibernate",
+      "company": "HCLTech",
+      "location": "India",
+      "url": "https://www.glassdoor.co.in/job-listing/jv?jl=1010292506806",
+      "tags": [
+        "[Spring Boot]",
+        "[Java]",
+        "[Hibernate/JPA]",
+        "[Microservices]",
+        "[Docker]"
+      ],
+      "source": "glassdoor",
+      "description": "Job Summary\n\nOVERVIEW OF THE ROLE\n\nAs a Java Microservices Developer at HCLTech, you will play a critical role in designing, developing, and maintaining scalable enterprise applications using modern Java technologies. Your expertise will contribute d",
+      "scrapedAt": "2026-11-20 03:05:47",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "domestic",
+      "isTargetCompany": true
+    },
+    {
+      "id": "jsearch-YmxoLUQtZWVicFZtQk4tRUFBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxZWFpxWWpaSGFWVmpVMmhNT0RKUVRVcGtaVzUwUzFKU1JYazNOV0ZMVkVwelZVUnNSRTlSTTNCNU5XbHlXSEZKZDFoS1gzTnVXVEZqZUVoSFgzaDBaMEpxTFc5T2NFWTVVbU5MY0hWVVlUbHlUVlIwT1dvMWNsQndUSFJ0WW0xWmRsWlpUV05TT0RaVE5XUllWbXBNV25reU5qTjBZVVJZYVRCNk5VOVJVVzE1YVdab09WSVNGMjkwY2kxaGNWOUNTMTloY25KMVJWQjJkVWhrWjBGUkdpSkJTRTR3UlRkSWVVdHFXSEpmZVZOT1R6RmtkMmhrTnprNFFVVlJjMjlCVUc1Ujo5OTZiZTNhMA",
+      "profileId": "java-backend",
+      "title": "Software Engineer_Java_SpringBoot_Microservices_ReactJS",
+      "company": "Lowes",
+      "location": "Bengaluru, Karnataka, India",
+      "url": "https://talent.lowes.com/in/en/job/JR-02685686/Software-Engineer-Java-SpringBoot-Microservices-ReactJS",
+      "tags": [
+        "[Spring Boot]",
+        "[Java]",
+        "[Microservices]",
+        "[REST APIs]",
+        "[PostgreSQL]",
+        "[Docker]",
+        "[React]"
+      ],
+      "source": "lowe's careers",
+      "description": "Innovate in Bengaluru\n\nThis position is based at our on-site office in Bengaluru. Lowe's offers an ultramodern work environment, complete with cutting-edge technology, collaborative workspaces, an on-site gym and clinic, and other perks to enhance yo",
+      "scrapedAt": "2026-11-19 11:16:53",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "domestic",
+      "isTargetCompany": false
+    },
+    {
+      "id": "job-30a8629d",
+      "profileId": "plsql-developer",
+      "title": "Power BI Technical Consultant",
+      "company": "Unify Dots",
+      "location": "Remote Worldwide",
+      "url": "https://weworkremotely.com/remote-jobs/unify-dots-power-bi-technical-consultant",
+      "tags": [
+        "[Oracle ADF]",
+        "[Power BI]"
+      ],
+      "source": "weworkremotely",
+      "description": "Headquarters: Pune, Maharashtra, India",
+      "scrapedAt": "2026-11-20 03:05:55",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "remote",
+      "isTargetCompany": false
+    },
+    {
+      "id": "job-d86d075",
+      "profileId": "plsql-developer",
+      "title": "Senior Software Engineer",
+      "company": "DRFIRST COM INC",
+      "location": "Remote Worldwide",
+      "url": "https://weworkremotely.com/remote-jobs/drfirst-com-inc-senior-software-engineer",
+      "tags": [
+        "[Oracle SQL]",
+        "[Java]",
+        "[CI/CD & Git]"
+      ],
+      "source": "weworkremotely",
+      "description": "Headquarters: United States\n\nURL:",
+      "scrapedAt": "2026-11-20 03:05:55",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "remote",
+      "isTargetCompany": false
+    },
+    {
+      "id": "remoteok-1137554",
+      "profileId": "plsql-developer",
+      "title": "Accounting Operations",
+      "company": "Plaid",
+      "location": "Worldwide Remote",
+      "url": "https://remoteok.com/remote-jobs/remote-accounting-operations-plaid-1137554",
+      "tags": [
+        "[Oracle ADF]"
+      ],
+      "source": "remoteok",
+      "description": "We believe that the way people interact with their finances will drastically improve in the next few years. We're dedicated to empowering this transformation by building the tools and experiences that thousands of develo",
+      "scrapedAt": "2026-11-20 03:05:55",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "remote",
+      "isTargetCompany": false
+    },
+    {
+      "id": "remoteok-1137155",
+      "profileId": "plsql-developer",
+      "title": "Oracle Fusion Cloud Lead — Logistics & Supply Chain Management",
+      "company": "Tessera Labs",
+      "location": "Worldwide Remote",
+      "url": "https://remoteok.com/remote-jobs/remote-oracle-fusion-cloud-lead-logistics-supply-chain-management-tessera-labs-1137155",
+      "tags": [
+        "[Oracle SQL]"
+      ],
+      "source": "remoteok",
+      "description": "Oracle Fusion Cloud Lead — Logistics & Supply Chain Management Greenfield Oracle Fusion Implementation Company T",
+      "scrapedAt": "2026-11-20 03:05:55",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "remote",
+      "isTargetCompany": false
+    },
+    {
+      "id": "gh-stripe-8273713",
+      "profileId": "plsql-developer",
+      "title": "Corporate Accounting Analyst (Bangalore)",
+      "company": "Stripe",
+      "location": "Bengaluru",
+      "url": "https://stripe.com/jobs/search?gh_jid=8273713",
+      "tags": [
+        "[Oracle SQL]"
+      ],
+      "source": "stripe careers",
+      "description": "Who we are\nAbout Stripe\nStripe is a financial infrastructure platform for businesses. Millions of companies—from the world's largest enter",
+      "scrapedAt": "2026-11-20 03:05:55",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "remote",
+      "isTargetCompany": true
+    },
+    {
+      "id": "gh-stripe-8324207",
+      "profileId": "plsql-developer",
+      "title": "Processing Cost Analyst",
+      "company": "Stripe",
+      "location": "IN-Bengaluru",
+      "url": "https://stripe.com/jobs/search?gh_jid=8324207",
+      "tags": [
+        "[Oracle SQL]",
+        "[Power BI]",
+        "[Python]"
+      ],
+      "source": "stripe careers",
+      "description": "Who we are\nAbout Stripe\nStripe is a financial infrastructure platform for businesses. Millions of companies—from the world's largest enterpri",
+      "scrapedAt": "2026-11-20 03:05:55",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "remote",
+      "isTargetCompany": true
+    },
+    {
+      "id": "jsearch-Y1A2bl9NM1NadGg0TVRxY0FBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxXVVpYVW5wUk9WVlJRMlU1Tmw5TWJqQkhhRlJ4VERabFN6ZFVRM3B1V0c1TVoxVXhWMWRyUlY5MlkxTjZSSEJuZVc1SU1ucEtMVGRMWkhac2NreHZlRkl0VXpCQ1ZYZHhhbEk0VmpWM1VHSktOQzFvTkdVdFVVUldOQzFMVVVadk15MWxWRjlNWnkweWNXVlpTbVZLTVRCUlVtTnBURUpMYTBRMFIyMVlUMGt5U1V4cWFFSVNGMFJ5Ymw5aGNUTXpTalpQZEhGMGMxQnNUbkY2Y1ZGdkdpSkJTRTR3UlRkR01rbGFXREIwUW0xNkxVMU9NRWhhZEc0eVNWOTJNa0V5U1hWbjo5YmQ3Y2UxYQ",
+      "profileId": "plsql-developer",
+      "title": "PL/SQL Developer",
+      "company": "Tata Consultancy Services",
+      "location": "Bengaluru, Karnataka, India",
+      "url": "https://in.linkedin.com/jobs/view/pl-sql-developer-at-tata-consultancy-services-4482917931",
+      "tags": [
+        "[PL/SQL]",
+        "[Oracle SQL]"
+      ],
+      "source": "linkedin",
+      "description": "Greetings from TCS!\n\nTCS is hiring for PL/SQL Developer\n\nDesired Experience Range: 5 + Years\n\nJob Location: Bangalore\n\nMust-Have**\n\n(Ideally should not be more than 3-5)\n• At least 10 years of development work experience in Oracle PLSQL based Data wa",
+      "scrapedAt": "2026-11-20 03:05:55",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "domestic",
+      "isTargetCompany": false
+    },
+    {
+      "id": "jsearch-bDlKVzVZTHY3Z2xnZXUxWUFBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxZVTEyZVdObVZXaGphVFpTUlZwNE1rSlliMDB3WDFoVGJGUjZkMlEwVlhsdmMyNWxWMGs1Ukc5bFdXaHlOVGRSVW5KeU4yMW9XalV4UVdwQk1qSmxWMWhUYVRndE4zaFJkVkp6ZDFVeE0zRlhSbmh6TTI1bk4zRnJNVXQxVWxkRFVWOWZOblZCVDBNNFZYbHpTVUZFYmpsRlpVRnVVM2x4VVdwVWVrdzViRzFpU0hoblpYRVNGMFJ5Ymw5aGNUTXpTalpQZEhGMGMxQnNUbkY2Y1ZGdkdpSkJTRTR3UlRkR2FURm9WREZhVm1WaVFpMVdPVUpwTjA5SWRXWmtlVEZEV2sxUjo5MzEzMjBkMg",
+      "profileId": "plsql-developer",
+      "title": "PL/SQL Developer | Remote | Jobs In India",
+      "company": "DigitalXNode",
+      "location": "India",
+      "url": "https://digitalxnode.com/jobs/plsql-developer-jobs-india-remote/",
+      "tags": [
+        "[PL/SQL]",
+        "[Oracle SQL]",
+        "[CI/CD & Git]"
+      ],
+      "source": "digitalxnode",
+      "description": "Company Overview\n\nDigitalXnode helps companies find the right people for their technology and business needs. We connect clients with skilled professionals for permanent hiring and staff augmentation across different projects.\n\nJob Summary\n\nWe are lo",
+      "scrapedAt": "2026-11-20 03:05:55",
+      "dateGroup": "2026-11-19",
+      "dateLabel": "Today's Batch",
+      "tier": "domestic",
+      "isTargetCompany": false
+    }
+  ]
+}

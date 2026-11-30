@@ -1,0 +1,554 @@
+[
+  {
+    "id": "pp-canvas-delegation-chain",
+    "profileId": "power-platform",
+    "title": "Delegation Limits & Large-List Search Workarounds",
+    "tags": ["[Canvas Apps]", "[SharePoint Online]"],
+    "difficulty": "mid",
+    "format": "follow-up",
+    "frequency": "high",
+    "question": "Explain delegation in Canvas Apps. Why is increasing the Data Row Limit from 500 to 2,000 not a real solution?",
+    "seniorAnswer": "Delegation means Power Apps translates Power Fx Filter/Sort/LookUp predicates into native backend queries (Dataverse, SQL, SharePoint) so filtering runs on the server and returns paged batches of 100. Non-delegable expressions force Power Apps to download only the first N rows (500 default, 2000 max) and filter in device memory—causing silent missing results once data exceeds 2,000 rows plus heavy mobile memory/network overhead.",
+    "juniorTrap": "Claiming 'I just set Data Row Limit to 2000 and use Search() or Filter(... in ...)' without realizing Search() and 'in' are non-delegable on SharePoint and silently drop records beyond row 2000.",
+    "codeSnippet": "// Non-delegable on SharePoint (blue warning):\nFilter(Tickets, SearchText.Text in Title)\n\n// Delegable rewrite (uses StartsWith + indexed column):\nFilter(Tickets, StartsWith(Title, SearchText.Text) && Status.Value = \"Open\")",
+    "followUps": [
+      {
+        "prompt": "Level 1: Your client has 45,000 rows in SharePoint and insists on substring ('contains') search. How do you design it?",
+        "answer": "Pre-filter with a delegable condition first (date range, department, status) inside With() or call a Power Automate flow using SharePoint REST / Graph Search API / Send an HTTP Request to SharePoint returning paged JSON to Canvas."
+      },
+      {
+        "prompt": "Level 2: Why is CountRows(SharePointList) misleading on large lists, and how do you get accurate counts?",
+        "answer": "CountRows() is non-delegable on SharePoint and caps at 500/2000. Use CountIf with delegable conditions on Dataverse (aggregate queries) or a pre-aggregated SharePoint item/REST _api/web/lists/getbytitle(...)/ItemCount."
+      },
+      {
+        "prompt": "Level 3: If you migrate the backend from SharePoint to Dataverse, what changes for delegation?",
+        "answer": "Dataverse supports far more delegable operations (including CountRows, Sum/Average within limits, rich relational LookUp filtering, and server-side Views), avoiding SharePoint's 5,000-item List View Threshold."
+      }
+    ],
+    "resources": [
+      {
+        "title": "Understand delegation in a canvas app",
+        "creator": "Microsoft Learn",
+        "type": "docs",
+        "url": "https://learn.microsoft.com/en-us/power-apps/maker/canvas-apps/delegation-overview",
+        "note": "Official delegable functions & connector matrix.",
+        "isFree": true
+      }
+    ]
+  },
+  {
+    "id": "pp-canvas-gallery-nplus1",
+    "profileId": "power-platform",
+    "title": "Spot the Bottleneck: Gallery N+1 LookUp & App.OnStart",
+    "tags": ["[Canvas Apps]", "[Dataverse]"],
+    "difficulty": "senior",
+    "format": "spot-bug",
+    "frequency": "high",
+    "question": "A Canvas App takes 14 seconds to load and lags while scrolling a 100-row Gallery. Inside the Gallery label is LookUp(Departments, Id = ThisItem.DeptId).Name, and App.OnStart runs 6 sequential ClearCollect() calls. Spot all bottlenecks and refactor.",
+    "seniorAnswer": "Three issues: (1) N+1 LookUp inside a Gallery fires a separate network call per visible row; (2) Sequential ClearCollect calls in App.OnStart block first-screen rendering; (3) Over-fetching columns. Fix: wrap independent loads in Concurrent(), move static derived tables/styles to App.Formulas (lazy evaluation), use Dataverse relational expansion (ThisItem.Department.Name) or AddColumns/With() lookup against a small pre-fetched collection, and enable Explicit Column Selection.",
+    "juniorTrap": "Adding LoadingSpinner everywhere without removing the per-row LookUp() network calls inside the Gallery template.",
+    "codeSnippet": "// Slow App.OnStart:\nClearCollect(colDepts, Departments); ClearCollect(colRegions, Regions);\n\n// Faster: App.Formulas (evaluated only when referenced) + Concurrent() when needed:\nApp.Formulas:\nfxDepts = Departments;\nfxOpenCount = CountRows(Filter(Tickets, State = 'State (Tickets)'.Active));",
+    "followUps": [
+      {
+        "prompt": "Level 1: When should you still use ClearCollect in OnStart instead of App.Formulas?",
+        "answer": "When you need a mutable in-memory snapshot (e.g., offline cache or multi-row draft edits before batch Patch), whereas read-only computed expressions belong in App.Formulas."
+      },
+      {
+        "prompt": "Level 2: How does Explicit Column Selection help performance?",
+        "answer": "It instructs Power Apps to request only the columns actually referenced in controls/formulas instead of all 50+ table columns over the wire."
+      }
+    ],
+    "resources": [
+      {
+        "title": "Understand delegation & data performance in Canvas Apps",
+        "creator": "Microsoft Learn",
+        "type": "docs",
+        "url": "https://learn.microsoft.com/en-us/power-apps/maker/canvas-apps/delegation-overview",
+        "isFree": true
+      }
+    ]
+  },
+  {
+    "id": "pp-canvas-patch-vs-form",
+    "profileId": "power-platform",
+    "title": "Patch vs. SubmitForm, ForAll Batching & IfError",
+    "tags": ["[Canvas Apps]"],
+    "difficulty": "mid",
+    "format": "concept",
+    "frequency": "high",
+    "question": "When do you choose Patch() over SubmitForm(), how do you batch-update 50 gallery rows cleanly, and how do you handle partial failures?",
+    "seniorAnswer": "Use SubmitForm() for standard single-record CRUD bound to one Form control (automatic validation, LastSubmit, OnSuccess/OnFailure). Use Patch() for multi-table writes, headless updates, or bulk updates. For bulk updates, pass a table directly to Patch(DataSource, TableOfChanges) (single batch network request) instead of Patch inside ForAll (50 sequential HTTP calls). Wrap writes in IfError() and inspect Errors(DataSource) to surface conflict/validation messages.",
+    "juniorTrap": "Writing ForAll(Gallery1.AllItems, Patch(Orders, ThisRecord, {...})) which triggers N separate API calls and lacks error checking.",
+    "codeSnippet": "// Bulk single-call Patch instead of ForAll(Patch(...)):\nIfError(\n  Patch(Orders, ShowColumns(Filter(colDrafts, IsDirty), \"orderid\", \"status\")),\n  Notify(\"Save failed: \" & FirstError.Message, NotificationType.Error),\n  Notify(\"Batch saved\", NotificationType.Success)\n)",
+    "resources": [
+      {
+        "title": "Study guide for Exam PL-400: Canvas Apps & Power Fx",
+        "creator": "Microsoft Learn",
+        "type": "docs",
+        "url": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/pl-400",
+        "isFree": true
+      }
+    ]
+  },
+  {
+    "id": "pp-flow-trigger-loop",
+    "profileId": "power-platform",
+    "title": "Spot the Bug: Infinite Update Loop & Trigger Conditions",
+    "tags": ["[Power Automate]", "[SharePoint Online]"],
+    "difficulty": "mid",
+    "format": "spot-bug",
+    "frequency": "high",
+    "question": "A flow uses 'When an item or a file is modified' on SharePoint and calls 'Update item' to set an AuditStamp field. Every edit triggers hundreds of runs. Why, and what is the most API-efficient fix?",
+    "seniorAnswer": "Updating the item inside the same 'on modified' flow re-triggers the flow infinitely. Putting a Condition inside the flow still creates a billed/throttled flow run on every modification. The optimal fix is adding a Trigger Condition in trigger Settings (e.g., checking a flag column or Modified By != ServiceAccount, or comparing Get changes for an item/file) so unwanted events never spin up a flow run at all.",
+    "juniorTrap": "Putting a Condition card as Step 2 inside the flow—which still fires thousands of wasted Power Platform API requests and clutters run history.",
+    "codeSnippet": "// Trigger Condition (Settings -> Trigger Conditions):\n@and(\n  equals(triggerOutputs()?['body/Status/Value'], 'Submitted'),\n  not(equals(triggerOutputs()?['body/ProcessedFlag'], true))\n)",
+    "followUps": [
+      {
+        "prompt": "Level 1: What if the user edits the item again later after ProcessedFlag is true?",
+        "answer": "Reset ProcessedFlag on the triggering UI/Save path, or use SharePoint's 'Get changes for an item or a file' with triggerWindowStartToken to check ColumnHasChanged:Status."
+      },
+      {
+        "prompt": "Level 2: How do Trigger Conditions help with Power Platform Request (PPR) limits?",
+        "answer": "Trigger conditions are evaluated by the connector engine before instantiating flow actions, saving action counts against daily user/process API allocations."
+      }
+    ],
+    "resources": [
+      {
+        "title": "Power Automate Tutorial - Intro to Trigger Conditions",
+        "creator": "YouTube Tutorial",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=V_Bl5kRyHmk",
+        "note": "Verified free public walkthrough on WDL trigger conditions.",
+        "isFree": true
+      }
+    ]
+  },
+  {
+    "id": "pp-flow-error-handling",
+    "profileId": "power-platform",
+    "title": "Enterprise Error Handling: Scope Try-Catch-Finally",
+    "tags": ["[Power Automate]"],
+    "difficulty": "mid",
+    "format": "concept",
+    "frequency": "high",
+    "question": "How do you build reliable Try-Catch-Finally error handling in Power Automate and capture the exact failing action message?",
+    "seniorAnswer": "Wrap business logic in a Try Scope, add a Catch Scope configured via 'Configure run after' to execute on HasFailed, IsSkipped, or HasTimedOut, and a Finally Scope set to run on all 4 states (Succeeded, Failed, Skipped, TimedOut) for cleanup/notifications. Inside Catch, use result('Try') filtered with Filter Array (item()?['status'] equals 'Failed') to extract the exact failed action name, HTTP status, and error message, plus Terminate(Failed) so monitoring marks the run accurately.",
+    "juniorTrap": "Forgetting that 'Configure run after' only runs on Failed by default and skips TimedOut, or ending Catch without Terminate(Failed) so failed runs silently show 'Succeeded'.",
+    "codeSnippet": "// Inside Catch Scope -> Filter Array over result('Try'):\nFrom: @result('Try')\nWhere: @equals(item()?['status'], 'Failed')",
+    "resources": [
+      {
+        "title": "Error Handling in Power Automate Flow: Complete Guide to Try-Catch & Scopes",
+        "creator": "YouTube Tutorial",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=rSE4DQXF7Qg",
+        "note": "Verified free video covering Scope Try-Catch-Finally and result().",
+        "isFree": true
+      }
+    ]
+  },
+  {
+    "id": "pp-flow-throttling-concurrency",
+    "profileId": "power-platform",
+    "title": "429 Throttling, Concurrency Control & OData Filtering",
+    "tags": ["[Power Automate]", "[Dataverse]"],
+    "difficulty": "senior",
+    "format": "follow-up",
+    "frequency": "high",
+    "question": "A nightly batch flow loops through 15,000 records using Apply to each with Concurrency = 50 and hits HTTP 429 Too Many Requests. How do you fix performance and throttling?",
+    "seniorAnswer": "First, push filtering/column selection to the source via OData $filter, $select, and $top (and enable Pagination Threshold up to 100,000 on Get items/List rows) so you don't fetch 15,000 rows unnecessarily. Second, eliminate nested Apply to each loops by replacing inner lookups with Select + Filter Array or a single lookup object. Third, tune Concurrency Control (e.g., 10–20 instead of 50 for SharePoint/SQL) and configure Retry Policy (exponential backoff) or Dataverse $batch.",
+    "juniorTrap": "Cranking Apply to each concurrency to 50 on SharePoint without OData $filter, triggering immediate connector throttling and variable race conditions.",
+    "followUps": [
+      {
+        "prompt": "Level 1: Why must you NEVER use Set Variable inside a parallel Apply to each loop?",
+        "answer": "Variables in Power Automate are flow-scoped (not thread-local). Parallel iterations overwrite each other's variable state; use Compose inside the loop and read outputs after the loop."
+      },
+      {
+        "prompt": "Level 2: How do you fetch > 5,000 Dataverse rows if Pagination alone isn't enough?",
+        "answer": "Use FetchXML paging cookie or OData @odata.nextLink inside a Do Until loop, or offload heavy ETL to Dataflows / Azure Data Factory."
+      }
+    ],
+    "resources": [
+      {
+        "title": "Optimize flows with parallel execution and concurrency",
+        "creator": "Microsoft Learn",
+        "type": "docs",
+        "url": "https://learn.microsoft.com/en-us/power-automate/guidance/coding-guidelines/implement-parallel-execution",
+        "isFree": true
+      }
+    ]
+  },
+  {
+    "id": "pp-dataverse-security-model",
+    "profileId": "power-platform",
+    "title": "Dataverse Security: Business Units, Roles & Access Teams",
+    "tags": ["[Dataverse]", "[Model-Driven]"],
+    "difficulty": "senior",
+    "format": "architecture",
+    "frequency": "high",
+    "question": "Design Dataverse security where regional managers see only their region's cases, agents see only their own cases, sensitive SSN columns are hidden from everyone except HR, and 2 external specialists occasionally collaborate on a single case.",
+    "seniorAnswer": "Model regions as child Business Units (or Modernized Business Units owning records across BUs). Give Agents User-level Read/Write on Case and Managers Business-Unit-level Read/Write. Protect the SSN column with Column-Level Security (Field Security Profile granted only to HR). Handle ad-hoc per-record specialist collaboration with an Access Team template (no ownership change and cleaner than manual record sharing).",
+    "juniorTrap": "Using manual record sharing for thousands of records (bloats PrincipalObjectAccess table) or hiding SSN only on the Model-Driven form UI (users can still see it via Advanced Find / Excel export / Web API).",
+    "followUps": [
+      {
+        "prompt": "Level 1: Explain the difference between Append and Append To privileges.",
+        "answer": "To link a Child (Note/Case) to a Parent (Account) via lookup, the user needs Append on the Child table and Append To on the Parent table."
+      },
+      {
+        "prompt": "Level 2: When do you use Owner Teams vs Access Teams?",
+        "answer": "Owner Teams own records and carry Security Roles for permanent groups (e.g., Finance Queue); Access Teams have no security roles of their own and dynamically grant permissions per specific record."
+      }
+    ],
+    "resources": [
+      {
+        "title": "Role-based security roles for Dataverse",
+        "creator": "Microsoft Learn",
+        "type": "docs",
+        "url": "https://learn.microsoft.com/en-us/power-platform/admin/database-security",
+        "isFree": true
+      },
+      {
+        "title": "Model Driven Power Apps Full Course (incl. Security Roles)",
+        "creator": "Lisa Crosbie",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=HrILchHvMUA",
+        "note": "Verified free full course including Dataverse security roles.",
+        "isFree": true
+      }
+    ]
+  },
+  {
+    "id": "pp-dataverse-plugin-vs-flow",
+    "profileId": "power-platform",
+    "title": "Dataverse Plug-in Execution Pipeline vs. Power Automate",
+    "tags": ["[Dataverse]", "[M365 / PL-400]"],
+    "difficulty": "senior",
+    "format": "architecture",
+    "frequency": "high",
+    "question": "Compare the Dataverse Event Execution Pipeline stages (Pre-Validation, Pre-Operation, Post-Operation) and explain when you must write a C# Plug-in instead of a Power Automate Cloud Flow.",
+    "seniorAnswer": "Dataverse runs Stage 10 Pre-Validation (outside DB transaction, security/validation checks before cascade), Stage 20 Pre-Operation (inside DB transaction before commit—modify Target attributes with zero extra Update call!), and Stage 40 Post-Operation (inside transaction for sync, queued for async—create child records or call external APIs). Choose a Sync Plug-in over Power Automate when you need atomic transaction rollback on failure, sub-second blocking validation before save, or zero-API-overhead pre-save field mutation.",
+    "juniorTrap": "Triggering a second Service.Update(target) inside a Post-Operation plugin on the same entity (causes recursive plugin loops unless Depth/Filtering Attributes are guarded), or using Power Automate for synchronous pre-save blocking validation.",
+    "codeSnippet": "// Pre-Operation (Stage 20): mutate Target directly without calling Service.Update()\nif (context.InputParameters.Contains(\"Target\") && context.InputParameters[\"Target\"] is Entity target) {\n  target[\"new_normalizedcode\"] = code.ToUpperInvariant();\n}",
+    "resources": [
+      {
+        "title": "Event Framework in Microsoft Dataverse",
+        "creator": "Microsoft Learn",
+        "type": "docs",
+        "url": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/event-framework",
+        "isFree": true
+      }
+    ]
+  },
+  {
+    "id": "pp-sharepoint-vs-dataverse",
+    "profileId": "power-platform",
+    "title": "SharePoint Online Backend Traps (5,000 Threshold & Security)",
+    "tags": ["[SharePoint Online]", "[Dataverse]"],
+    "difficulty": "mid",
+    "format": "architecture",
+    "frequency": "high",
+    "question": "When does SharePoint Online break down as a Power Apps backend compared to Dataverse?",
+    "seniorAnswer": "SharePoint breaks down on: (1) 5,000-item List View Threshold without indexed columns; (2) Lookup column threshold (max 12 lookup/person/managed metadata columns per query); (3) Item-level unique permissions scaling limit (~5,000 unique ACLs recommended); (4) Weak security boundary—if users have Edit rights to the SharePoint list for the Canvas App to Patch, they can open the SharePoint URL directly and bypass Canvas App UI rules unless you use flow/service-account patterns. Dataverse solves relational integrity, RBAC, and delegation.",
+    "juniorTrap": "Assuming hiding a button or screen in Power Apps secures SharePoint data—anyone with list Contribute permissions can edit rows directly in SharePoint.",
+    "resources": [
+      {
+        "title": "Understand delegation in a canvas app",
+        "creator": "Microsoft Learn",
+        "type": "docs",
+        "url": "https://learn.microsoft.com/en-us/power-apps/maker/canvas-apps/delegation-overview",
+        "isFree": true
+      }
+    ]
+  },
+  {
+    "id": "pp-alm-managed-solutions",
+    "profileId": "power-platform",
+    "title": "ALM: Managed vs. Unmanaged Solutions & Active Layer Trap",
+    "tags": ["[M365 / PL-400]", "[Dataverse]"],
+    "difficulty": "senior",
+    "format": "follow-up",
+    "frequency": "high",
+    "question": "Why should Production only receive Managed Solutions, and what happens if an admin makes a quick hotfix directly inside Production?",
+    "seniorAnswer": "Dev uses Unmanaged solutions; Test/UAT/Prod receive Managed solutions so components can be upgraded, cleanly uninstalled, and protected from ad-hoc drift. Editing a managed component directly in Prod creates an Unmanaged ('Active') Layer on top of the Managed stack. Because the Active Layer sits at the highest merge precedence, future Managed solution deployments appear to succeed yet fail to show changes until the Active Layer is explicitly removed.",
+    "juniorTrap": "Deploying Unmanaged solutions to Prod 'because it's easier to hotfix', or overwriting Prod components directly without removing the Active Layer afterward.",
+    "followUps": [
+      {
+        "prompt": "Level 1: How do Environment Variables and Connection References prevent broken deployments across Dev/Test/Prod?",
+        "answer": "Connection References decouple flows/apps from specific user credentials so Prod binds to a Service Principal/service connection on import; Environment Variables store SharePoint site URLs, API base URLs, or secrets (via Azure Key Vault) per environment without creating an Unmanaged layer."
+      },
+      {
+        "prompt": "Level 2: Compare Power Platform Pipelines vs. Azure DevOps / GitHub Actions.",
+        "answer": "Power Platform Pipelines (with Managed Environments) give makers fast in-product Dev->Test->Prod deployments with minimal setup; Azure DevOps/GitHub Actions (PAC CLI) add Git source control (solution unpack), PR reviews, automated tests, and Service Principal governance."
+      }
+    ],
+    "resources": [
+      {
+        "title": "Use environment variables in Power Platform solutions",
+        "creator": "Microsoft Learn",
+        "type": "docs",
+        "url": "https://learn.microsoft.com/en-us/power-apps/maker/data-platform/environmentvariables",
+        "isFree": true
+      },
+      {
+        "title": "Power Platform Tutorial: Master Solutions & Deployment Pipelines",
+        "creator": "YouTube Tutorial",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=vS6YPHtNhkk",
+        "note": "Verified free tutorial covering managed vs unmanaged solutions and pipelines.",
+        "isFree": true
+      }
+    ]
+  },
+  {
+    "id": "pp-alm-governance-dlp",
+    "profileId": "power-platform",
+    "title": "DLP Policies, CoE Starter Kit & Service Principals",
+    "tags": ["[M365 / PL-400]"],
+    "difficulty": "senior",
+    "format": "concept",
+    "frequency": "medium",
+    "question": "How do Data Loss Prevention (DLP) policies protect enterprise data, and why run CI/CD & Flows under Service Principals / Managed Identities?",
+    "seniorAnswer": "DLP policies classify connectors into Business, Non-Business, and Blocked groups—preventing an app or flow from combining connectors across Business and Non-Business boundaries (e.g., reading Dataverse and posting to Twitter/personal Gmail) plus HTTP/Connector endpoint filtering. Service Principals (Application Users in Dataverse) prevent flows and CI/CD pipelines from breaking when an individual developer leaves the company or changes their password.",
+    "juniorTrap": "Thinking DLP policies only hide connectors in the studio rather than blocking runtime data exfiltration across connector groups.",
+    "resources": [
+      {
+        "title": "Study guide for Exam PL-400",
+        "creator": "Microsoft Learn",
+        "type": "docs",
+        "url": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/pl-400",
+        "isFree": true
+      }
+    ]
+  },
+  {
+    "id": "pp-pcf-lifecycle-virtual",
+    "profileId": "power-platform",
+    "title": "PCF Control Lifecycle (init, updateView, getOutputs) & Virtual React",
+    "tags": ["[PCF]", "[M365 / PL-400]"],
+    "difficulty": "senior",
+    "format": "concept",
+    "frequency": "high",
+    "question": "Walk through the PCF control lifecycle methods and explain when to choose a Virtual React PCF control over a Standard PCF control.",
+    "seniorAnswer": "init(context, notifyOutputChanged, state, container) runs once on mount to initialize DOM/listeners and save notifyOutputChanged. updateView(context) runs whenever bound properties, dataset pages, or container dimensions change—it must stay fast and idempotent. getOutputs() is invoked by the framework after notifyOutputChanged() to return updated bound values. destroy() cleans up listeners/React roots. Choose Virtual PCF (ReactControl) in Canvas/Model-Driven apps because it shares the host app's React/Fluent UI runtime bundle instead of shipping duplicate React copies, cutting bundle size and load latency.",
+    "juniorTrap": "Fetching or caching mutable bound values inside init() instead of reacting to context.parameters in updateView(), or calling notifyOutputChanged() unconditionally inside updateView() causing an infinite re-render loop.",
+    "codeSnippet": "public updateView(context: ComponentFramework.Context<IInputs>): React.ReactElement {\n  const props = { value: context.parameters.sampleProperty.raw ?? \"\", onChange: this.handleChange };\n  return React.createElement(MyFluentInput, props);\n}",
+    "resources": [
+      {
+        "title": "StandardControl PCF API Reference",
+        "creator": "Microsoft Learn",
+        "type": "docs",
+        "url": "https://learn.microsoft.com/en-us/power-apps/developer/component-framework/reference/control",
+        "isFree": true
+      },
+      {
+        "title": "Building PCF Controls FULL COURSE for Beginners",
+        "creator": "Carl de Souza",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=897DPWMJQ20",
+        "isFree": true
+      },
+      {
+        "title": "Getting Started with Power Apps Virtual React PCF Code Components",
+        "creator": "YouTube Tutorial",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=yYlEn2h6sdw",
+        "isFree": true
+      }
+    ]
+  },
+  {
+    "id": "pp-pcf-custom-connector",
+    "profileId": "power-platform",
+    "title": "Custom Connectors: OpenAPI, OAuth2 & Policy Templates",
+    "tags": ["[PCF]", "[Power Automate]", "[Canvas Apps]"],
+    "difficulty": "senior",
+    "format": "concept",
+    "frequency": "medium",
+    "question": "When do you build a Custom Connector vs. using the premium HTTP action, and what can Policy Templates solve without modifying the backend API?",
+    "seniorAnswer": "Choose a Custom Connector over raw HTTP actions when multiple makers/apps need a strongly-typed, reusable contract (OpenAPI schema, dynamic schema/dropdowns, OAuth2 token lifecycle management, and clean DLP classification as a named Business connector). Policy Templates (Set HTTP Header, Route Request, Transform JSON/Query) let you inject dynamic host URLs, API keys, or query parameters at runtime without writing Azure APIM proxies or changing the target API.",
+    "juniorTrap": "Hardcoding bearer tokens inside HTTP actions or ignoring that Custom Connectors are classified independently by DLP policies.",
+    "resources": [
+      {
+        "title": "Study guide for Exam PL-400",
+        "creator": "Microsoft Learn",
+        "type": "docs",
+        "url": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/pl-400",
+        "isFree": true
+      }
+    ]
+  },
+  {
+    "id": "pp-model-driven-client-api",
+    "profileId": "power-platform",
+    "title": "Model-Driven Apps: Business Rules vs. formContext JS & Xrm.WebApi",
+    "tags": ["[Model-Driven]", "[Dynamics 365]"],
+    "difficulty": "mid",
+    "format": "concept",
+    "frequency": "high",
+    "question": "In a Model-Driven App, when do you use Business Rules vs. JavaScript Web Resources (formContext + Xrm.WebApi) vs. Business Process Flows?",
+    "seniorAnswer": "Use Business Rules for no-code single-table show/hide, required-level, lock, or simple default value rules (can also run server-side at Entity scope). Use TypeScript/JS Web Resources via executionContext.getFormContext() + Xrm.WebApi when logic spans multiple related tables, calls async APIs, customizes subgrids, or controls Ribbon/Command Bar visibility. Use Business Process Flows (BPFs) for guided stage-gate user journeys across up to 5 tables—never as a replacement for server-side validation.",
+    "juniorTrap": "Using deprecated Xrm.Page instead of executionContext.getFormContext(), or making synchronous XMLHttpRequest calls that freeze the browser tab.",
+    "codeSnippet": "function onLoad(executionContext) {\n  const formContext = executionContext.getFormContext();\n  const accountId = formContext.getAttribute(\"parentaccountid\")?.getValue()?.[0]?.id;\n  if (accountId) {\n    Xrm.WebApi.retrieveRecord(\"account\", accountId, \"?$select=creditlimit\");\n  }\n}",
+    "resources": [
+      {
+        "title": "Model Driven Power Apps FULL COURSE for Beginners",
+        "creator": "Lisa Crosbie",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=HrILchHvMUA",
+        "isFree": true
+      }
+    ]
+  },
+  {
+    "id": "pp-d365-command-bar",
+    "profileId": "power-platform",
+    "title": "Dynamics 365 & Model-Driven Command Bar (Power Fx vs. Classic)",
+    "tags": ["[Dynamics 365]", "[Model-Driven]"],
+    "difficulty": "mid",
+    "format": "concept",
+    "frequency": "medium",
+    "question": "Compare the modern Power Fx Command Designer with Ribbon Workbench / classic ribbon XML in Dynamics 365.",
+    "seniorAnswer": "The modern Command Designer lets you add/edit buttons on main grids, forms, and subgrids using Power Fx formulas (Self.Selected.Item, Patch, Notify) stored cleanly in a component library inside your Solution. Classic RibbonDiffXml (often edited via Ribbon Workbench) is still required for customizing out-of-the-box system buttons (e.g., Qualify Lead, Resolve Case), complex Display/Enable Rules calling async JS promises, or Legacy flyout menus.",
+    "juniorTrap": "Trying to modify an OOB Dynamics 365 system button in the modern Power Fx Command Designer (where OOB buttons are read-only) or forgetting Ribbon custom JS enable rules must return a Promise/boolean synchronously.",
+    "resources": [
+      {
+        "title": "Model Driven Power Apps Full Course",
+        "creator": "Lisa Crosbie",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=HrILchHvMUA",
+        "isFree": true
+      }
+    ]
+  },
+  {
+    "id": "pp-power-pages-security",
+    "profileId": "power-platform",
+    "title": "Power Pages Table Permissions, Web Roles & Portal Caching",
+    "tags": ["[Power Pages]", "[Dataverse]"],
+    "difficulty": "senior",
+    "format": "spot-bug",
+    "frequency": "high",
+    "question": "An external Power Pages portal exposes a 'Customer Invoices' list. A tester inspects browser network calls to /_api/cr_invoices and can read another customer's invoices! What misconfiguration caused this and how do you lock it down?",
+    "seniorAnswer": "Table Permissions were configured with Global access scope (or assigned to the Anonymous/Authenticated Users web role too broadly) instead of Account or Contact scope! In Power Pages, Web Roles + Table Permissions enforce server-side Dataverse access for Lists, Forms, Liquid, and Portal Web API. Always set Access Type to Contact/Account/Self referencing the relationship to the signed-in Contact, restrict Web API site settings (Webapi/<tableName>/fields), and disable Anonymous access on private tables.",
+    "juniorTrap": "Hiding rows with client-side JavaScript or Liquid UI filters while leaving Table Permission scope as Global—exposing every row via the Portal Web API.",
+    "followUps": [
+      {
+        "prompt": "Level 1: Why don't Dataverse updates made by a background Flow show immediately on a Power Pages page?",
+        "answer": "Power Pages caches Dataverse portal data (up to ~15 minutes SLA). Use Portal Web API writes for immediate read-your-writes or configure Change Tracking on the Dataverse table."
+      }
+    ],
+    "resources": [
+      {
+        "title": "Assign table permissions in Power Pages",
+        "creator": "Microsoft Learn",
+        "type": "docs",
+        "url": "https://learn.microsoft.com/en-us/power-pages/security/assign-table-permissions",
+        "isFree": true
+      },
+      {
+        "title": "Introduction to Table Permissions, Web Roles, User Identity",
+        "creator": "Microsoft Power Pages CAT",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=AhHe-yRdU_I",
+        "isFree": true
+      },
+      {
+        "title": "Power Pages Table Permissions",
+        "creator": "Carl de Souza",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=5iHvVWsjKo8",
+        "isFree": true
+      }
+    ]
+  },
+  {
+    "id": "pp-copilot-studio-grounding",
+    "profileId": "power-platform",
+    "title": "Copilot Studio: Topics vs. Generative Orchestration & Dataverse Grounding",
+    "tags": ["[Copilot Studio]", "[Dataverse]"],
+    "difficulty": "senior",
+    "format": "architecture",
+    "frequency": "high",
+    "question": "In Copilot Studio, when should you rely on Generative Answers / Orchestration vs. deterministic Topics and Power Automate / Connector Actions?",
+    "seniorAnswer": "Use Generative Answers grounded on curated SharePoint libraries, Dataverse Knowledge Sources (with synonyms/glossary), or public docs for read-only Q&A and fallback RAG responses. Use deterministic Topics + Power Automate / Dataverse Actions whenever you need strict slot filling, compliance phrasing, or transactional writes/approvals (creating a ticket, issuing a refund) where hallucinations are unacceptable. Always configure user authentication (Entra ID) so SharePoint/Dataverse grounding respects the signed-in user's permissions.",
+    "juniorTrap": "Turning on Generative Answers without authentication or scoping knowledge sources, risking ungrounded guesses or leaking broad SharePoint files.",
+    "resources": [
+      {
+        "title": "3 Powerful Ways to Use Dataverse in Copilot Studio",
+        "creator": "Lisa Crosbie",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=DHTU6wYkSNM",
+        "isFree": true
+      },
+      {
+        "title": "Add a generative answers node - Microsoft Copilot Studio",
+        "creator": "Microsoft Learn",
+        "type": "docs",
+        "url": "https://learn.microsoft.com/en-us/microsoft-copilot-studio/nlu-boost-node",
+        "isFree": true
+      }
+    ]
+  },
+  {
+    "id": "pp-arch-canvas-vs-model-driven",
+    "profileId": "power-platform",
+    "title": "Architecture Decision: Canvas App vs. Model-Driven App vs. Power Pages",
+    "tags": ["[Canvas Apps]", "[Model-Driven]", "[Power Pages]"],
+    "difficulty": "mid",
+    "format": "architecture",
+    "frequency": "high",
+    "question": "A client needs an internal field-inspection app for 200 technicians on tablets (offline capable), a back-office triage portal for 40 managers, and a vendor invoice status portal for 500 external suppliers. Which Power Apps surface fits each?",
+    "seniorAnswer": "1) Field technicians: Canvas App (or Custom Page inside Model-Driven) because it supports pixel-perfect mobile ergonomics, camera/barcode controls, and Mobile Offline profiles. 2) Back-office managers: Model-Driven App over Dataverse for rapid views, subgrids, Business Process Flows, and role-based security with minimal UI maintenance. 3) External suppliers: Power Pages because external users shouldn't hold internal M365/Power Apps licenses and need Contact/Account-scoped Table Permissions + B2C/Entra External ID auth.",
+    "juniorTrap": "Building a Canvas App for 500 external suppliers (requires guest per-app/per-user licensing and awkward external UX) or forcing a Model-Driven UI onto complex mobile camera/offline workflows.",
+    "resources": [
+      {
+        "title": "Model Driven Power Apps FULL COURSE for Beginners",
+        "creator": "Lisa Crosbie",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=HrILchHvMUA",
+        "isFree": true
+      }
+    ]
+  },
+  {
+    "id": "pp-dataverse-alternate-keys",
+    "profileId": "power-platform",
+    "title": "Dataverse Alternate Keys, Upsert & Integration Idempotency",
+    "tags": ["[Dataverse]", "[Power Automate]"],
+    "difficulty": "senior",
+    "format": "concept",
+    "frequency": "medium",
+    "question": "How do Dataverse Alternate Keys simplify ERP/SAP integrations and prevent duplicate records in Power Automate or Plug-ins?",
+    "seniorAnswer": "An Alternate Key defines a unique natural key (e.g., ExternalCustomerCode + Region) backed by a database unique index. Integrations can query or Upsert records directly using the natural key instead of storing Dataverse GUIDs externally or running Get-then-Create checks (which suffer from race conditions). If two parallel flows Upsert the same key, Dataverse enforces uniqueness atomically.",
+    "juniorTrap": "Running 'List rows -> if empty Add row else Update row' inside parallel flows, creating duplicate rows under concurrency.",
+    "resources": [
+      {
+        "title": "Study guide for Exam PL-400",
+        "creator": "Microsoft Learn",
+        "type": "docs",
+        "url": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/pl-400",
+        "isFree": true
+      }
+    ]
+  },
+  {
+    "id": "pp-canvas-responsive-components",
+    "profileId": "power-platform",
+    "title": "Canvas Components, User-Defined Functions & Responsive Containers",
+    "tags": ["[Canvas Apps]"],
+    "difficulty": "mid",
+    "format": "concept",
+    "frequency": "medium",
+    "question": "How do you build maintainable, responsive Canvas Apps across mobile/tablet/desktop without duplicating headers and formulas across 15 screens?",
+    "seniorAnswer": "Turn off 'Scale to fit' so App.Width/Height respond dynamically, nest Horizontal/Vertical Auto-Layout Containers (Fill portions, Wrap, MinWidth) driven by App.ActiveScreen.Size breakpoints, package shared headers/nav/dialogs into Canvas Components (or Solution Component Libraries for cross-app reuse), and centralize shared logic/theme tokens in App.Formulas (and User-Defined Functions where enabled).",
+    "juniorTrap": "Leaving 'Scale to fit' enabled or copy-pasting header controls onto every screen, making every UI tweak require 15 manual edits.",
+    "resources": [
+      {
+        "title": "Understand delegation & Canvas App architecture",
+        "creator": "Microsoft Learn",
+        "type": "docs",
+        "url": "https://learn.microsoft.com/en-us/power-apps/maker/canvas-apps/delegation-overview",
+        "isFree": true
+      }
+    ]
+  }
+]

@@ -1,0 +1,20 @@
+{
+  "name": "interview-prep-hub",
+  "version": "1.0.0",
+  "description": "Interview Preparation Hub synced with Job Radar profiles — starting with Power Platform (3-8 years)",
+  "type": "module",
+  "scripts": {
+    "build": "node --experimental-strip-types src/build.ts",
+    "test": "node --test --experimental-strip-types test/**/*.test.ts",
+    "preview": "node --experimental-strip-types src/previewServer.ts"
+  },
+  "keywords": [
+    "interview-prep",
+    "power-platform",
+    "power-apps",
+    "power-automate",
+    "dataverse",
+    "pcf"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,196 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert';
+import { loadBridgeData } from '../src/core/bridgeLoader.ts';
+import {
+  evaluateAnswerWithGemini,
+  generateQuestionsWithGemini
+} from '../src/core/geminiClient.ts';
+import type { PublicProfilesExport, PortalData } from '../src/core/types.ts';
+
+const fallbackProfiles: PublicProfilesExport = {
+  generatedAt: '2026-11-30T00:00:00Z',
+  profiles: [
+    {
+      id: 'power-platform',
+      name: 'Power Platform Job Radar',
+      queryTerms: ['power apps'],
+      skillTags: ['[Canvas Apps]', '[Power Automate]', '[Dataverse]'],
+      accentColor: '#742774',
+      experience: { minYears: 3, maxYears: 8 },
+      defaultTag: '[Power Apps Developer]'
+    },
+    {
+      id: 'full-stack',
+      name: 'Full Stack Developer Job Radar',
+      queryTerms: ['full stack'],
+      skillTags: ['[Angular]', '[NestJS]'],
+      accentColor: '#0284c7',
+      experience: { minYears: 2, maxYears: 8 },
+      defaultTag: '[Full Stack]'
+    }
+  ]
+};
+
+const fallbackJobs: PortalData = {
+  generatedAt: '2026-11-30T00:00:00Z',
+  totalJobsCount: 1,
+  profiles: [{ id: 'power-platform', name: 'Power Platform Job Radar', jobsCount: 1 }],
+  jobsByProfile: {
+    'power-platform': [
+      {
+        id: 'snap-1',
+        profileId: 'power-platform',
+        title: 'Power Apps Developer',
+        company: 'Snapshot Co',
+        location: 'India',
+        url: 'https://example.com/snap-1',
+        tags: ['[Canvas Apps]'],
+        source: 'snapshot',
+        description: 'Snapshot job',
+        scrapedAt: '2026-11-30T00:00:00Z',
+        dateGroup: '2026-11-30',
+        dateLabel: "Today's Batch",
+        tier: 'domestic'
+      }
+    ]
+  },
+  allJobs: []
+};
+
+describe('[HF-001, HF-002, HF-009, NF-001, NF-002] Bridge Loader & Gemini Coach', () => {
+  it('hydrates from live remote endpoints when available [HF-001]', async () => {
+    const mockFetch = async (url: string) => {
+      if (url.endsWith('profiles.json')) {
+        return new Response(JSON.stringify(fallbackProfiles), { status: 200 });
+      }
+      return new Response(JSON.stringify(fallbackJobs), { status: 200 });
+    };
+
+    const data = await loadBridgeData({
+      baseUrl: 'https://vishnu1562.github.io/Job_Bot/',
+      fallbackProfiles,
+      fallbackJobs,
+      fetchImpl: mockFetch as typeof fetch
+    });
+
+    assert.strictEqual(data.syncStatus, 'live');
+    assert.strictEqual(data.profiles.length, 2);
+    assert.strictEqual(data.jobsByProfile['power-platform'].length, 1);
+  });
+
+  it('falls back cleanly to snapshot when remote fails or times out [NF-001]', async () => {
+    const failingFetch = async () => {
+      throw new Error('Network unreachable');
+    };
+
+    const data = await loadBridgeData({
+      baseUrl: 'https://vishnu1562.github.io/Job_Bot/',
+      fallbackProfiles,
+      fallbackJobs,
+      fetchImpl: failingFetch as unknown as typeof fetch
+    });
+
+    assert.strictEqual(data.syncStatus, 'snapshot');
+    assert.strictEqual(data.profiles.length, 2);
+    assert.strictEqual(data.jobsByProfile['power-platform'][0].id, 'snap-1');
+  });
+
+  it('rejects empty Gemini API key without making network call [NF-002]', async () => {
+    let called = false;
+    const res = await evaluateAnswerWithGemini({
+      apiKey: '   ',
+      question: 'Explain delegation',
+      seniorRubric: 'Pushes filtering to backend',
+      candidateAnswer: 'It filters on server',
+      fetchImpl: (async () => {
+        called = true;
+        return new Response('{}', { status: 200 });
+      }) as typeof fetch
+    });
+
+    assert.strictEqual(called, false);
+    assert.strictEqual(res.ok, false);
+    assert.ok(res.error?.toLowerCase().includes('api key'));
+  });
+
+  it('parses structured Gemini coaching feedback using header auth [HF-009]', async () => {
+    let seenHeaderKey = '';
+    const mockFetch = async (_url: string, init?: RequestInit) => {
+      const headers = (init?.headers || {}) as Record<string, string>;
+      seenHeaderKey = headers['x-goog-api-key'] || '';
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      score: 8,
+                      strengths: ['Explained backend query execution'],
+                      missingPoints: ['Mention SharePoint Search() non-delegability'],
+                      followUpQuestion: 'How would you handle 50,000 rows in SharePoint?'
+                    })
+                  }
+                ]
+              }
+            }
+          ]
+        }),
+        { status: 200 }
+      );
+    };
+
+    const res = await evaluateAnswerWithGemini({
+      apiKey: 'test-gemini-key',
+      question: 'Explain delegation',
+      seniorRubric: 'Server-side query offloading and SharePoint limits',
+      candidateAnswer: 'Canvas apps offload Filter and Sort to Dataverse.',
+      fetchImpl: mockFetch as typeof fetch
+    });
+
+    assert.strictEqual(seenHeaderKey, 'test-gemini-key');
+    assert.strictEqual(res.ok, true);
+    assert.strictEqual(res.evaluation?.score, 8);
+    assert.strictEqual(res.evaluation?.strengths.length, 1);
+  });
+
+  it('generates targeted practice questions from a JD via Gemini [HF-009]', async () => {
+    const mockFetch = async () =>
+      new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      questions: [
+                        {
+                          question: 'How do you secure Power Pages Dataverse tables?',
+                          focusTag: '[Power Pages]',
+                          whatInterviewerTests: 'Table Permissions and Web Roles'
+                        }
+                      ]
+                    })
+                  }
+                ]
+              }
+            }
+          ]
+        }),
+        { status: 200 }
+      );
+
+    const res = await generateQuestionsWithGemini({
+      apiKey: 'test-gemini-key',
+      jobTitle: 'Power Pages Developer',
+      jobDescription: 'Must configure Table Permissions and Liquid templates.',
+      fetchImpl: mockFetch as typeof fetch
+    });
+
+    assert.strictEqual(res.ok, true);
+    assert.strictEqual(res.questions?.length, 1);
+    assert.strictEqual(res.questions?.[0].focusTag, '[Power Pages]');
+  });
+});

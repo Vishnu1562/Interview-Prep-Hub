@@ -1,0 +1,1584 @@
+(() => {
+'use strict';
+// --- src/core/urlUtils.ts ---
+/**
+ * Validates that a URL uses an explicit http: or https: protocol.
+ */
+function isSafeHttpUrl(rawUrl        )          {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Escapes HTML special characters for safe DOM text interpolation.
+ */
+function escapeHtml(unsafe        )         {
+  if (!unsafe) return '';
+  return String(unsafe)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+/**
+ * Normalizes a comma-separated tag list or array into unique bracketed tags.
+ */
+function normalizeTags(tags          )           {
+  const seen = new Set        ();
+  const result           = [];
+  for (const raw of tags) {
+    const trimmed = raw.trim();
+    if (!trimmed || seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    result.push(trimmed);
+  }
+  return result;
+}
+
+// --- src/core/questionEngine.ts ---
+function getMasteryFor(id        , masteryMap            )                {
+  return masteryMap[id] ?? 'unseen';
+}
+
+function computePercent(mastered        , confident        , total        )         {
+  if (total === 0) return 0;
+  return Math.round(((mastered + confident * 0.6) / total) * 100);
+}
+
+/**
+ * Filters a question list by tag, difficulty, format, mastery status, and search query.
+ */
+function filterQuestions(
+  questions                ,
+  filters                       ,
+  masteryMap             = {}
+)                 {
+  const query = (filters.query || '').trim().toLowerCase();
+
+  return questions.filter((q) => {
+    if (filters.tag && filters.tag !== 'all' && !q.tags.includes(filters.tag)) {
+      return false;
+    }
+    if (filters.difficulty && filters.difficulty !== 'all' && q.difficulty !== filters.difficulty) {
+      return false;
+    }
+    if (filters.format && filters.format !== 'all' && q.format !== filters.format) {
+      return false;
+    }
+    if (filters.mastery && filters.mastery !== 'all') {
+      if (getMasteryFor(q.id, masteryMap) !== filters.mastery) {
+        return false;
+      }
+    }
+    if (query) {
+      const haystack = [
+        q.title,
+        q.question,
+        q.seniorAnswer,
+        q.juniorTrap,
+        q.tags.join(' '),
+        q.codeSnippet || ''
+      ]
+        .join(' ')
+        .toLowerCase();
+      if (!haystack.includes(query)) {
+        return false;
+      }
+    }
+    return true;
+  });
+}
+
+/**
+ * Computes overall and per-tag readiness metrics from the current mastery map.
+ */
+function computeReadinessStats(
+  questions                ,
+  masteryMap             = {}
+)                 {
+  let mastered = 0;
+  let confident = 0;
+  let needsWork = 0;
+  let unseen = 0;
+
+  const byTagAcc                                                                                                            = {};
+
+  for (const q of questions) {
+    const status = getMasteryFor(q.id, masteryMap);
+    if (status === 'mastered') mastered++;
+    else if (status === 'confident') confident++;
+    else if (status === 'needs-work') needsWork++;
+    else unseen++;
+
+    for (const tag of q.tags) {
+      if (!byTagAcc[tag]) {
+        byTagAcc[tag] = { total: 0, mastered: 0, confident: 0, needsWork: 0, unseen: 0 };
+      }
+      byTagAcc[tag].total++;
+      if (status === 'mastered') byTagAcc[tag].mastered++;
+      else if (status === 'confident') byTagAcc[tag].confident++;
+      else if (status === 'needs-work') byTagAcc[tag].needsWork++;
+      else byTagAcc[tag].unseen++;
+    }
+  }
+
+  const byTag                                   = {};
+  for (const [tag, counts] of Object.entries(byTagAcc)) {
+    byTag[tag] = {
+      tag,
+      ...counts,
+      readinessPercent: computePercent(counts.mastered, counts.confident, counts.total)
+    };
+  }
+
+  return {
+    total: questions.length,
+    mastered,
+    confident,
+    needsWork,
+    unseen,
+    readinessPercent: computePercent(mastered, confident, questions.length),
+    byTag
+  };
+}
+
+/**
+ * Returns non-mastered questions ordered by urgency: needs-work first, then unseen high-frequency.
+ */
+function getWeakSpotQuestions(
+  questions                ,
+  masteryMap             = {}
+)                 {
+  const rank = (q              )         => {
+    const status = getMasteryFor(q.id, masteryMap);
+    if (status === 'needs-work') return 0;
+    if (status === 'unseen' && q.frequency === 'high') return 1;
+    if (status === 'unseen') return 2;
+    if (status === 'confident') return 3;
+    return 4;
+  };
+
+  return questions
+    .filter((q) => getMasteryFor(q.id, masteryMap) !== 'mastered')
+    .sort((a, b) => rank(a) - rank(b));
+}
+
+/**
+ * Validates question bank invariants: unique IDs, tags, answers, and strictly free https:// resources.
+ */
+function validateQuestionBank(questions                )                                       {
+  const errors           = [];
+  const seenIds = new Set        ();
+
+  for (const q of questions) {
+    if (!q.id || !q.id.trim()) {
+      errors.push('Question has empty id');
+    } else if (seenIds.has(q.id)) {
+      errors.push(`Duplicate question id: ${q.id}`);
+    } else {
+      seenIds.add(q.id);
+    }
+
+    if (!q.profileId || !q.profileId.trim()) {
+      errors.push(`Question ${q.id} missing profileId`);
+    }
+    if (!Array.isArray(q.tags) || q.tags.length === 0) {
+      errors.push(`Question ${q.id} must have at least one tag`);
+    }
+    if (!q.question?.trim() || !q.seniorAnswer?.trim() || !q.juniorTrap?.trim()) {
+      errors.push(`Question ${q.id} missing question, seniorAnswer, or juniorTrap`);
+    }
+    if (!Array.isArray(q.resources) || q.resources.length === 0) {
+      errors.push(`Question ${q.id} must include at least one free reference resource`);
+    } else {
+      for (const r of q.resources) {
+        if (r.isFree !== true) {
+          errors.push(`Resource "${r.title}" on ${q.id} must have isFree: true`);
+        }
+        if (!isSafeHttpUrl(r.url) || !r.url.startsWith('https://')) {
+          errors.push(`Resource "${r.title}" on ${q.id} must use an https:// URL`);
+        }
+        if (!r.title?.trim() || !r.creator?.trim()) {
+          errors.push(`Resource on ${q.id} missing title or creator`);
+        }
+      }
+    }
+  }
+
+  return { valid: errors.length === 0, errors };
+}
+
+// --- src/core/jdMatcher.ts ---
+const DEFAULT_SKILL_PATTERNS                     = [
+  { tag: '[Canvas Apps]', patterns: [/\bcanvas\s*apps?\b/i, /\bpower\s*fx\b/i, /\bdelegation\b/i, /\bapp\.formulas\b/i] },
+  { tag: '[Power Automate]', patterns: [/\bpower\s*automate\b/i, /\bcloud\s*flow\b/i, /\btrigger\s*condition/i, /\bapply\s*to\s*each\b/i, /\bodata\b/i] },
+  { tag: '[Dataverse]', patterns: [/\bdataverse\b/i, /\bcommon\s*data\s*service\b/i, /\bcds\b/i, /\bplug-?ins?\b/i, /\bbusiness\s*units?\b/i] },
+  { tag: '[SharePoint Online]', patterns: [/\bsharepoint\b/i, /\bspo\b/i, /\bsharegate\b/i, /\blist\s*view\s*threshold\b/i] },
+  { tag: '[M365 / PL-400]', patterns: [/\bpl-?\s*400\b/i, /\bpl-?\s*600\b/i, /\bm365\b/i, /\bmicrosoft\s*365\b/i, /\balm\b/i, /\bmanaged\s*solution/i, /\bconnection\s*reference/i, /\bcoe\b/i, /\bdlp\b/i] },
+  { tag: '[Copilot Studio]', patterns: [/\bcopilot\s*studio\b/i, /\bpower\s*virtual\s*agents?\b/i, /\bpva\b/i, /\bgenerative\s*answers\b/i] },
+  { tag: '[Model-Driven]', patterns: [/\bmodel[\s-]*driven\b/i, /\bbusiness\s*process\s*flow\b/i, /\bxrm\.webapi\b/i, /\bformcontext\b/i] },
+  { tag: '[Power Pages]', patterns: [/\bpower\s*pages?\b/i, /\bpower\s*portals?\b/i, /\btable\s*permissions?\b/i, /\bweb\s*roles?\b/i, /\bliquid\b/i] },
+  { tag: '[PCF]', patterns: [/\bpcf\b/i, /\bcomponent\s*framework\b/i, /\bupdateview\b/i, /\bcustom\s*connector/i] },
+  { tag: '[Dynamics 365]', patterns: [/\bdynamics\s*365\b/i, /\bd365\b/i, /\bdynamics\s*crm\b/i] },
+  { tag: '[Java]', patterns: [/\bjava\b(?!script)/i] },
+  { tag: '[Spring Boot]', patterns: [/\bspring\s*boot\b/i] },
+  { tag: '[Angular]', patterns: [/\bangular\b/i] },
+  { tag: '[NestJS]', patterns: [/\bnestjs\b/i, /\bnest\.js\b/i] },
+  { tag: '[.NET]', patterns: [/(?:^|\s)\.net\b/i, /\bdotnet\b/i, /\bc#\b/i] },
+  { tag: '[PL/SQL]', patterns: [/\bpl\/?sql\b/i] }
+];
+
+function escapeRegex(value        )         {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+function extractSkillsFromText(text        , allowedTags           = [])           {
+  if (!text || typeof text !== 'string') return [];
+
+  const matched = new Set        ();
+  const allowedSet = allowedTags.length > 0 ? new Set(allowedTags) : null;
+
+  for (const rule of DEFAULT_SKILL_PATTERNS) {
+    if (allowedSet && !allowedSet.has(rule.tag)) continue;
+    if (rule.patterns.some((rx) => rx.test(text))) {
+      matched.add(rule.tag);
+    }
+  }
+
+  for (const tag of allowedTags) {
+    if (matched.has(tag)) continue;
+    const bare = tag.replace(/^\[|\]$/g, '').trim();
+    if (!bare || bare.length < 3) continue;
+    const rx = new RegExp(`\\b${escapeRegex(bare)}\\b`, 'i');
+    if (rx.test(text)) {
+      matched.add(tag);
+    }
+  }
+
+  return Array.from(matched);
+}
+function computeTagDemandHeatmap(
+  jobs                 ,
+  candidateTags          
+)                  {
+  const total = jobs.length;
+  const counts = new Map                ();
+
+  for (const tag of candidateTags) {
+    counts.set(tag, 0);
+  }
+
+  for (const job of jobs) {
+    const jobTagSet = new Set        (job.tags || []);
+    const fromText = extractSkillsFromText(`${job.title} ${job.description}`, candidateTags);
+    for (const t of fromText) {
+      jobTagSet.add(t);
+    }
+    for (const t of jobTagSet) {
+      if (candidateTags.length === 0 || counts.has(t)) {
+        counts.set(t, (counts.get(t) || 0) + 1);
+      }
+    }
+  }
+
+  return Array.from(counts.entries())
+    .map(([tag, count]) => ({
+      tag,
+      count,
+      percent: total === 0 ? 0 : Math.round((count / total) * 100)
+    }))
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+}
+function matchJobToQuestions(
+  input                                                                  ,
+  questions                ,
+  profileTags           = []
+)                {
+  const combinedText = `${input.title || ''} ${input.description || ''}`;
+  const detectedSet = new Set        (input.existingTags || []);
+
+  for (const extracted of extractSkillsFromText(combinedText, profileTags)) {
+    detectedSet.add(extracted);
+  }
+
+  const detectedTags = Array.from(detectedSet);
+  const lowerWords = combinedText
+    .toLowerCase()
+    .split(/[^a-z0-9-]+/)
+    .filter((w) => w.length >= 4);
+  const wordSet = new Set(lowerWords);
+
+  const ranked                        = [];
+
+  for (const q of questions) {
+    const matchedTags = q.tags.filter((t) => detectedSet.has(t));
+    if (matchedTags.length === 0) continue;
+
+    let score = matchedTags.length * 10;
+    if (q.frequency === 'high') score += 3;
+
+    const qText = `${q.title} ${q.question}`.toLowerCase();
+    for (const word of wordSet) {
+      if (qText.includes(word)) {
+        score += 1;
+      }
+    }
+
+    ranked.push({ question: q, score, matchedTags });
+  }
+
+  ranked.sort((a, b) => b.score - a.score || a.question.title.localeCompare(b.question.title));
+
+  const coveredTagSet = new Set(ranked.flatMap((r) => r.matchedTags));
+  const uncoveredTags = detectedTags.filter((t) => !coveredTagSet.has(t));
+
+  return {
+    detectedTags,
+    matchedQuestions: ranked,
+    uncoveredTags
+  };
+}
+
+// --- src/core/storageModel.ts ---
+const KEYS = {
+  mastery: 'iph_mastery_v1',
+  bookmarks: 'iph_bookmarks_v1',
+  retros: 'iph_retros_v1',
+  geminiKey: 'iph_gemini_key_v1',
+  theme: 'iph_theme_v1',
+  bridgeUrl: 'iph_bridge_url_v1'
+};
+function createStorageStore(storage              ) {
+  const memoryFallback = new Map                ();
+
+  const readRaw = (key        )                => {
+    try {
+      if (storage) {
+        const val = storage.getItem(key);
+        if (val !== null) return val;
+      }
+    } catch {
+      // Fall back to in-memory store in restricted browser environments
+    }
+    return memoryFallback.get(key) ?? null;
+  };
+
+  const writeRaw = (key        , value        )       => {
+    memoryFallback.set(key, value);
+    try {
+      storage?.setItem(key, value);
+    } catch {
+      // Ignore quota/security storage failures
+    }
+  };
+
+  const removeRaw = (key        )       => {
+    memoryFallback.delete(key);
+    try {
+      storage?.removeItem(key);
+    } catch {
+      // Ignore security errors
+    }
+  };
+
+  const readJson =    (key        , fallback   )    => {
+    const raw = readRaw(key);
+    if (!raw) return fallback;
+    try {
+      return JSON.parse(raw)     ;
+    } catch {
+      return fallback;
+    }
+  };
+
+  const getMasteryMap = ()             => readJson            (KEYS.mastery, {});
+
+  const setMastery = (questionId        , status               )             => {
+    const map = getMasteryMap();
+    map[questionId] = status;
+    writeRaw(KEYS.mastery, JSON.stringify(map));
+    return map;
+  };
+
+  const getAllBookmarks = ()                     =>
+    readJson                    (KEYS.bookmarks, []);
+
+  const getBookmarks = (questionId        )                     =>
+    getAllBookmarks().filter((b) => b.questionId === questionId);
+
+  const addBookmark = (
+    questionId        ,
+    input                                              
+  )                                                               => {
+    const title = (input.title || '').trim();
+    const url = (input.url || '').trim();
+    const note = (input.note || '').trim();
+
+    if (!title) {
+      return { ok: false, error: 'Resource title is required.' };
+    }
+    if (!isSafeHttpUrl(url)) {
+      return { ok: false, error: 'URL must start with http:// or https://.' };
+    }
+
+    const bookmark                   = {
+      id: `bm-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      questionId,
+      title,
+      url,
+      note,
+      createdAt: new Date().toISOString()
+    };
+
+    const list = getAllBookmarks();
+    list.unshift(bookmark);
+    writeRaw(KEYS.bookmarks, JSON.stringify(list));
+    return { ok: true, bookmark };
+  };
+
+  const removeBookmark = (id        )       => {
+    const filtered = getAllBookmarks().filter((b) => b.id !== id);
+    writeRaw(KEYS.bookmarks, JSON.stringify(filtered));
+  };
+
+  const getRetros = ()               => readJson              (KEYS.retros, []);
+
+  const addRetro = (input   
+                    
+                  
+                   
+                                
+                   
+                     
+                  
+   )                                                      => {
+    const company = (input.company || '').trim();
+    const question = (input.question || '').trim();
+    const rating = Number(input.rating);
+
+    if (!company) return { ok: false, error: 'Company name is required.' };
+    if (!question) return { ok: false, error: 'Question text is required.' };
+    if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
+      return { ok: false, error: 'Self-rating must be between 1 and 5.' };
+    }
+
+    const entry             = {
+      id: `retro-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      company,
+      round: (input.round || 'Technical').trim(),
+      tags: Array.isArray(input.tags) ? input.tags : [],
+      difficulty: input.difficulty === 'mid' ? 'mid' : 'senior',
+      rating,
+      question,
+      notes: (input.notes || '').trim(),
+      createdAt: new Date().toISOString()
+    };
+
+    const list = getRetros();
+    list.unshift(entry);
+    writeRaw(KEYS.retros, JSON.stringify(list));
+    return { ok: true, entry };
+  };
+
+  const deleteRetro = (id        )       => {
+    const filtered = getRetros().filter((r) => r.id !== id);
+    writeRaw(KEYS.retros, JSON.stringify(filtered));
+  };
+
+  const exportBackupJson = ()         => {
+    const payload                = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      mastery: getMasteryMap(),
+      bookmarks: getAllBookmarks(),
+      retros: getRetros()
+    };
+    return JSON.stringify(payload, null, 2);
+  };
+
+  const importBackupJson = (rawJson        )                                                           => {
+    let parsed         ;
+    try {
+      parsed = JSON.parse(rawJson);
+    } catch {
+      return { ok: false, error: 'Invalid JSON syntax.' };
+    }
+
+    if (!parsed || typeof parsed !== 'object') {
+      return { ok: false, error: 'Backup payload must be a JSON object.' };
+    }
+
+    const obj = parsed                          ;
+    if (!Array.isArray(obj.retros)) {
+      return { ok: false, error: 'Backup payload must include a retros array.' };
+    }
+
+    for (const r of obj.retros) {
+      if (
+        !r ||
+        typeof r.company !== 'string' ||
+        !r.company.trim() ||
+        typeof r.question !== 'string' ||
+        !r.question.trim() ||
+        typeof r.rating !== 'number' ||
+        r.rating < 1 ||
+        r.rating > 5
+      ) {
+        return { ok: false, error: 'Malformed retro entry found in backup.' };
+      }
+    }
+
+    if (obj.bookmarks !== undefined) {
+      if (!Array.isArray(obj.bookmarks)) {
+        return { ok: false, error: 'Bookmarks field must be an array.' };
+      }
+      for (const b of obj.bookmarks) {
+        if (!b || typeof b.title !== 'string' || !isSafeHttpUrl(b.url)) {
+          return { ok: false, error: 'Malformed or unsafe bookmark URL in backup.' };
+        }
+      }
+    }
+
+    writeRaw(KEYS.retros, JSON.stringify(obj.retros));
+    if (obj.mastery && typeof obj.mastery === 'object') {
+      writeRaw(KEYS.mastery, JSON.stringify(obj.mastery));
+    }
+    if (obj.bookmarks) {
+      writeRaw(KEYS.bookmarks, JSON.stringify(obj.bookmarks));
+    }
+    return { ok: true, importedRetros: obj.retros.length };
+  };
+
+  const getGeminiKey = ()         => readRaw(KEYS.geminiKey) || '';
+  const setGeminiKey = (key        )       => {
+    const trimmed = (key || '').trim();
+    if (!trimmed) removeRaw(KEYS.geminiKey);
+    else writeRaw(KEYS.geminiKey, trimmed);
+  };
+
+  const getTheme = ()                   => (readRaw(KEYS.theme) === 'light' ? 'light' : 'dark');
+  const setTheme = (theme                  )       => writeRaw(KEYS.theme, theme);
+
+  const getBridgeUrl = (defaultUrl        )         => readRaw(KEYS.bridgeUrl) || defaultUrl;
+  const setBridgeUrl = (url        )       => writeRaw(KEYS.bridgeUrl, url.trim());
+
+  return {
+    getMasteryMap,
+    setMastery,
+    getAllBookmarks,
+    getBookmarks,
+    addBookmark,
+    removeBookmark,
+    getRetros,
+    addRetro,
+    deleteRetro,
+    exportBackupJson,
+    importBackupJson,
+    getGeminiKey,
+    setGeminiKey,
+    getTheme,
+    setTheme,
+    getBridgeUrl,
+    setBridgeUrl
+  };
+}
+
+// --- src/core/bridgeLoader.ts ---
+const DEFAULT_JOB_BOT_BASE_URL = 'https://vishnu1562.github.io/Job_Bot/';
+
+                               
+                                  
+                      
+                                   
+                                                 
+ 
+
+async function fetchJsonWithTimeout   (
+  url        ,
+  fetchImpl              ,
+  timeoutMs        
+)             {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
+  try {
+    const res = await fetchImpl(url, controller ? { signal: controller.signal } : undefined);
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    return (await res.json())     ;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+async function loadBridgeData(options   
+                   
+                                         
+                           
+                           
+                     
+ )                        {
+  const baseUrl = (options.baseUrl || DEFAULT_JOB_BOT_BASE_URL).replace(/\/?$/, '/');
+  const fetchImpl = options.fetchImpl || fetch;
+  const timeoutMs = options.timeoutMs ?? 4500;
+
+  try {
+    const [profilesPayload, jobsPayload] = await Promise.all([
+      fetchJsonWithTimeout                      (`${baseUrl}profiles.json`, fetchImpl, timeoutMs),
+      fetchJsonWithTimeout            (`${baseUrl}jobs.json`, fetchImpl, timeoutMs)
+    ]);
+
+    if (
+      !Array.isArray(profilesPayload?.profiles) ||
+      profilesPayload.profiles.length === 0 ||
+      !jobsPayload?.jobsByProfile
+    ) {
+      throw new Error('Malformed bridge payload');
+    }
+
+    return {
+      syncStatus: 'live',
+      generatedAt: jobsPayload.generatedAt || profilesPayload.generatedAt,
+      profiles: profilesPayload.profiles,
+      jobsByProfile: jobsPayload.jobsByProfile
+    };
+  } catch {
+    return {
+      syncStatus: 'snapshot',
+      generatedAt: options.fallbackJobs.generatedAt || options.fallbackProfiles.generatedAt,
+      profiles: options.fallbackProfiles.profiles,
+      jobsByProfile: options.fallbackJobs.jobsByProfile
+    };
+  }
+}
+
+// --- src/core/geminiClient.ts ---
+const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+
+function extractJsonText(raw        )         {
+  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  return (fenced ? fenced[1] : raw).trim();
+}
+
+async function callGeminiJson   (
+  apiKey        ,
+  prompt        ,
+  fetchImpl              
+)                                                     {
+  const key = (apiKey || '').trim();
+  if (!key) {
+    return { ok: false, error: 'Please add your Gemini API key in AI Coach settings first.' };
+  }
+
+  try {
+    const response = await fetchImpl(GEMINI_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': key
+      },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          temperature: 0.3
+        }
+      })
+    });
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        error: `Gemini API returned HTTP ${response.status}. Check your API key or quota.`
+      };
+    }
+
+    const payload = (await response.json())     
+                                                                             
+     ;
+    const text = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) {
+      return { ok: false, error: 'Gemini returned an empty response.' };
+    }
+
+    const parsed = JSON.parse(extractJsonText(text))     ;
+    return { ok: true, data: parsed };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Failed to contact Gemini API.'
+    };
+  }
+}
+async function evaluateAnswerWithGemini(params   
+                 
+                   
+                       
+                          
+                           
+ )                                                                          {
+  if (!params.candidateAnswer.trim()) {
+    return { ok: false, error: 'Type your answer before requesting AI feedback.' };
+  }
+
+  const prompt = [
+    'You are a strict Microsoft Power Platform technical interviewer evaluating a candidate (3-8 years experience).',
+    `Question: ${params.question}`,
+    `Senior Rubric: ${params.seniorRubric}`,
+    `Candidate Answer: ${params.candidateAnswer}`,
+    'Return ONLY JSON with shape: { "score": number (1-10), "strengths": string[], "missingPoints": string[], "followUpQuestion": string }.'
+  ].join('\n\n');
+
+  const res = await callGeminiJson                  (
+    params.apiKey,
+    prompt,
+    params.fetchImpl || fetch
+  );
+  if (!res.ok || !res.data) return { ok: false, error: res.error };
+
+  return {
+    ok: true,
+    evaluation: {
+      score: Number(res.data.score) || 5,
+      strengths: Array.isArray(res.data.strengths) ? res.data.strengths : [],
+      missingPoints: Array.isArray(res.data.missingPoints) ? res.data.missingPoints : [],
+      followUpQuestion: String(res.data.followUpQuestion || '')
+    }
+  };
+}
+async function generateQuestionsWithGemini(params   
+                 
+                   
+                         
+                           
+ )                                                                                  {
+  if (!params.jobDescription.trim()) {
+    return { ok: false, error: 'Paste or select a job description first.' };
+  }
+
+  const prompt = [
+    'You are a Microsoft Power Platform technical interviewer.',
+    `Role: ${params.jobTitle}`,
+    `Job Description: ${params.jobDescription.slice(0, 3500)}`,
+    'Generate 4 realistic mid-to-senior (3-8 yrs) interview questions tailored to this JD.',
+    'Return ONLY JSON with shape: { "questions": [{ "question": string, "focusTag": string, "whatInterviewerTests": string }] }.'
+  ].join('\n\n');
+
+  const res = await callGeminiJson                                          (
+    params.apiKey,
+    prompt,
+    params.fetchImpl || fetch
+  );
+  if (!res.ok || !res.data) return { ok: false, error: res.error };
+
+  return {
+    ok: true,
+    questions: Array.isArray(res.data.questions) ? res.data.questions : []
+  };
+}
+
+// --- src/client/app.ts ---
+const THEME_KEY = 'interview_prep_hub_theme';
+
+function initApp()       {
+  const bootstrapEl = document.getElementById('bootstrap-data');
+  if (!bootstrapEl?.textContent) return;
+
+  const bootstrap = JSON.parse(bootstrapEl.textContent)                    ;
+  const store = createStorageStore(typeof window !== 'undefined' ? window.localStorage : null);
+
+  let profiles                         = bootstrap.fallbackProfiles.profiles;
+  let jobsByProfile                                  = bootstrap.fallbackJobs.jobsByProfile;
+  let activeProfileId = 'power-platform';
+  let activeTab = 'arena';
+  let weakSpotMode = false;
+  const revealedIds = new Set        ();
+  const followUpProgress = new Map                ();
+
+  const el = {
+    syncBadge: document.getElementById('sync-badge')               ,
+    retrySyncBtn: document.getElementById('retry-sync-btn')                     ,
+    profileSelect: document.getElementById('profile-select')                     ,
+    themeToggle: document.getElementById('theme-toggle')                     ,
+    profileBandBadge: document.getElementById('profile-band-badge')               ,
+    heroTitle: document.getElementById('hero-title')               ,
+    heroSubtitle: document.getElementById('hero-subtitle')               ,
+    kpiReadiness: document.getElementById('kpi-readiness')               ,
+    kpiMastered: document.getElementById('kpi-mastered')               ,
+    kpiNeedsWork: document.getElementById('kpi-needs-work')               ,
+    kpiJobsCount: document.getElementById('kpi-jobs-count')               ,
+    readinessBars: document.getElementById('readiness-bars')               ,
+    searchInput: document.getElementById('search-input')                    ,
+    filterTag: document.getElementById('filter-tag')                     ,
+    filterDifficulty: document.getElementById('filter-difficulty')                     ,
+    filterFormat: document.getElementById('filter-format')                     ,
+    filterMastery: document.getElementById('filter-mastery')                     ,
+    drillWeakBtn: document.getElementById('drill-weak-btn')                     ,
+    resetFiltersBtn: document.getElementById('reset-filters-btn')                     ,
+    arenaMeta: document.getElementById('arena-results-meta')               ,
+    questionsContainer: document.getElementById('questions-container')               ,
+    jdHeatmap: document.getElementById('jd-heatmap')               ,
+    liveJobsList: document.getElementById('live-jobs-list')               ,
+    customJdTitle: document.getElementById('custom-jd-title')                    ,
+    customJdText: document.getElementById('custom-jd-text')                       ,
+    analyzeJdBtn: document.getElementById('analyze-jd-btn')                     ,
+    aiGenerateJdBtn: document.getElementById('ai-generate-jd-btn')                     ,
+    jdMatchResults: document.getElementById('jd-match-results')               ,
+    retroForm: document.getElementById('retro-form')                   ,
+    retroCompany: document.getElementById('retro-company')                    ,
+    retroRound: document.getElementById('retro-round')                    ,
+    retroTags: document.getElementById('retro-tags')                    ,
+    retroDifficulty: document.getElementById('retro-difficulty')                     ,
+    retroRating: document.getElementById('retro-rating')                     ,
+    retroQuestion: document.getElementById('retro-question')                       ,
+    retroNotes: document.getElementById('retro-notes')                       ,
+    retroSearch: document.getElementById('retro-search')                    ,
+    retroList: document.getElementById('retro-list')               ,
+    exportBackupBtn: document.getElementById('export-backup-btn')                     ,
+    importBackupInput: document.getElementById('import-backup-input')                    ,
+    openAiCoachBtn: document.getElementById('open-ai-coach-btn')                     ,
+    closeAiDrawerBtn: document.getElementById('close-ai-drawer-btn')                     ,
+    drawerOverlay: document.getElementById('drawer-overlay')               ,
+    aiDrawer: document.getElementById('ai-coach-drawer')               ,
+    geminiKeyInput: document.getElementById('gemini-key-input')                    ,
+    saveGeminiKeyBtn: document.getElementById('save-gemini-key-btn')                     ,
+    clearGeminiKeyBtn: document.getElementById('clear-gemini-key-btn')                     ,
+    coachQuestionInput: document.getElementById('coach-question-input')                       ,
+    coachRubricInput: document.getElementById('coach-rubric-input')                    ,
+    coachAnswerInput: document.getElementById('coach-answer-input')                       ,
+    submitCoachBtn: document.getElementById('submit-coach-btn')                     ,
+    coachOutput: document.getElementById('coach-output')               ,
+    toast: document.getElementById('toast')               
+  };
+
+  function showToast(msg        )       {
+    el.toast.textContent = msg;
+    el.toast.hidden = false;
+    setTimeout(() => {
+      el.toast.hidden = true;
+    }, 3200);
+  }
+
+  function activeProfile()                       {
+    return profiles.find((p) => p.id === activeProfileId) || profiles[0];
+  }
+
+  function activeBank()                 {
+    return bootstrap.banks[activeProfileId] || [];
+  }
+
+  function activeJobs()                  {
+    return jobsByProfile[activeProfileId] || [];
+  }
+
+  function applyTheme(theme        )       {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      window.localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      // Ignore storage failures
+    }
+  }
+
+  function renderProfileControls()       {
+    el.profileSelect.innerHTML = profiles
+      .map((p) => {
+        const hasBank = (bootstrap.banks[p.id] || []).length > 0;
+        const suffix = hasBank ? '' : ' (Coming Soon)';
+        return `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}${suffix}</option>`;
+      })
+      .join('');
+    el.profileSelect.value = activeProfileId;
+
+    const p = activeProfile();
+    const minY = p.experience?.minYears ?? 2;
+    const maxY = p.experience?.maxYears ?? 8;
+    el.profileBandBadge.textContent = `${minY}–${maxY} Years • Job Radar Synced`;
+    el.heroTitle.textContent = `${p.name.replace(/\s*Job Radar$/i, '')} Interview Prep`;
+
+    el.filterTag.innerHTML =
+      '<option value="all">All Skill Tags</option>' +
+      (p.skillTags || [])
+        .map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`)
+        .join('');
+  }
+
+  function renderKpisAndMeters()       {
+    const bank = activeBank();
+    const mastery = store.getMasteryMap();
+    const stats = computeReadinessStats(bank, mastery);
+    const jobs = activeJobs();
+
+    el.kpiReadiness.textContent = `${stats.readinessPercent}%`;
+    el.kpiMastered.textContent = `${stats.mastered} / ${stats.total}`;
+    el.kpiNeedsWork.textContent = String(stats.needsWork);
+    el.kpiJobsCount.textContent = String(jobs.length);
+
+    const p = activeProfile();
+    if (bank.length === 0) {
+      el.readinessBars.innerHTML = '';
+      return;
+    }
+
+    el.readinessBars.innerHTML = (p.skillTags || [])
+      .map((tag) => {
+        const st = stats.byTag[tag];
+        const pct = st ? st.readinessPercent : 0;
+        const count = st ? st.total : 0;
+        return `
+          <div class="tag-meter" data-filter-tag="${escapeHtml(tag)}">
+            <div class="tag-meter-top">
+              <span>${escapeHtml(tag)}</span>
+              <span>${pct}% (${count})</span>
+            </div>
+            <div class="meter-track"><div class="meter-fill" style="width:${pct}%"></div></div>
+          </div>`;
+      })
+      .join('');
+  }
+
+  function renderArena()       {
+    const bank = activeBank();
+    if (bank.length === 0) {
+      const p = activeProfile();
+      el.arenaMeta.textContent = 'Question bank roadmap';
+      el.questionsContainer.innerHTML = `
+        <div class="panel-card">
+          <h3>${escapeHtml(p.name)} — Question Bank Coming Soon</h3>
+          <p class="muted-text">Synced skill tags: ${(p.skillTags || []).map(escapeHtml).join(', ')}</p>
+          <p class="muted-text" style="margin-top:8px;">You can still explore live job demand and paste JDs in the <strong>Live JD Prep Matcher</strong> tab, or log rounds in <strong>Interview Retro Vault</strong>.</p>
+        </div>`;
+      return;
+    }
+
+    const mastery = store.getMasteryMap();
+    const filters                        = {
+      tag: el.filterTag.value,
+      difficulty: el.filterDifficulty.value                                       ,
+      format: el.filterFormat.value                                   ,
+      mastery: el.filterMastery.value                                    ,
+      query: el.searchInput.value
+    };
+
+    const items = weakSpotMode
+      ? getWeakSpotQuestions(filterQuestions(bank, filters, mastery), mastery)
+      : filterQuestions(bank, filters, mastery);
+
+    el.arenaMeta.textContent = weakSpotMode
+      ? `Weak-Spot Drill Mode: showing ${items.length} priority questions`
+      : `Showing ${items.length} of ${bank.length} questions`;
+
+    if (items.length === 0) {
+      el.questionsContainer.innerHTML = `
+        <div class="panel-card">
+          <p class="muted-text">No questions match those filters.</p>
+          <button id="empty-reset-btn" class="accent-btn" type="button" style="margin-top:10px;">Reset Filters</button>
+        </div>`;
+      return;
+    }
+
+    el.questionsContainer.innerHTML = items
+      .map((q) => {
+        const status                = mastery[q.id] || 'unseen';
+        const isOpen = revealedIds.has(q.id);
+        const shownFollowUps = followUpProgress.get(q.id) || 0;
+        const bookmarks = store.getBookmarks(q.id);
+
+        const followUpHtml =
+          q.followUps && q.followUps.length > 0
+            ? `<div class="followup-box">
+                <strong>Follow-Up Trap Chain (${shownFollowUps}/${q.followUps.length})</strong>
+                ${q.followUps
+                  .slice(0, shownFollowUps)
+                  .map(
+                    (f, idx) => `
+                    <div style="margin-top:8px;">
+                      <div><strong>L${idx + 1}:</strong> ${escapeHtml(f.prompt)}</div>
+                      <div class="muted-text" style="margin-top:3px;">${escapeHtml(f.answer)}</div>
+                    </div>`
+                  )
+                  .join('')}
+                ${
+                  shownFollowUps < q.followUps.length
+                    ? `<button class="accent-btn next-followup-btn" data-qid="${escapeHtml(q.id)}" type="button" style="margin-top:8px;">Reveal Follow-Up L${shownFollowUps + 1}</button>`
+                    : ''
+                }
+              </div>`
+            : '';
+
+        const resourcesHtml = `
+          <div class="resources-box">
+            <strong>Verified Free Study Links</strong>
+            ${q.resources
+              .filter((r) => r.isFree && isSafeHttpUrl(r.url))
+              .map(
+                (r) => `
+                <div class="resource-item">
+                  <div>
+                    <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.title)}</a>
+                    <div class="muted-text">${escapeHtml(r.creator)} • ${escapeHtml(r.type.toUpperCase())}${r.note ? ` — ${escapeHtml(r.note)}` : ''}</div>
+                  </div>
+                  <span class="meta-pill free">Free</span>
+                </div>`
+              )
+              .join('')}
+            ${bookmarks
+              .map(
+                (b) => `
+                <div class="resource-item">
+                  <div>
+                    <a href="${escapeHtml(b.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(b.title)}</a>
+                    <div class="muted-text">Personal Link${b.note ? ` — ${escapeHtml(b.note)}` : ''}</div>
+                  </div>
+                  <button class="ghost-btn remove-bm-btn" data-bmid="${escapeHtml(b.id)}" type="button">Remove</button>
+                </div>`
+              )
+              .join('')}
+            <form class="bm-form row-actions" data-qid="${escapeHtml(q.id)}" style="margin-top:10px;">
+              <input class="text-input bm-title" type="text" placeholder="My link title" style="flex:1;min-width:130px;">
+              <input class="text-input bm-url" type="url" placeholder="https://youtube.com/..." style="flex:1.4;min-width:170px;">
+              <input class="text-input bm-note" type="text" placeholder="Short note" style="flex:1;min-width:120px;">
+              <button class="ghost-btn" type="submit">+ Save Link</button>
+            </form>
+          </div>`;
+
+        return `
+          <article class="question-card" data-qid="${escapeHtml(q.id)}">
+            <div class="card-head">
+              <div>
+                <div class="badge-row">
+                  ${q.tags.map((t) => `<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}
+                  <span class="meta-pill">${escapeHtml(q.difficulty === 'senior' ? 'Senior 5–8y' : 'Mid 3–5y')}</span>
+                  <span class="meta-pill">${escapeHtml(q.format)}</span>
+                  ${q.frequency === 'high' ? '<span class="meta-pill high">Most Asked</span>' : ''}
+                </div>
+                <h3 class="question-title">${escapeHtml(q.title)}</h3>
+              </div>
+              <div class="mastery-pills">
+                ${(['needs-work', 'confident', 'mastered']         )
+                  .map(
+                    (st) => `
+                    <button class="mastery-btn ${status === st ? 'active' : ''}" data-qid="${escapeHtml(q.id)}" data-status="${st}" type="button">
+                      ${st === 'needs-work' ? 'Needs Work' : st === 'confident' ? 'Confident' : 'Mastered'}
+                    </button>`
+                  )
+                  .join('')}
+              </div>
+            </div>
+
+            <p class="question-prompt">${escapeHtml(q.question)}</p>
+
+            <div class="row-actions">
+              <button class="primary-pill-btn toggle-answer-btn" data-qid="${escapeHtml(q.id)}" type="button">
+                ${isOpen ? 'Hide Answer & Resources' : 'Reveal Senior Answer & Free Links'}
+              </button>
+              <button class="ghost-btn ai-practice-btn" data-qid="${escapeHtml(q.id)}" type="button">Practice with AI Coach</button>
+            </div>
+
+            ${
+              isOpen
+                ? `<div class="answer-drawer">
+                    <div class="compare-grid">
+                      <div class="answer-box">
+                        <strong>Senior 3–8 Yr Answer</strong>
+                        <p style="margin:6px 0 0;">${escapeHtml(q.seniorAnswer)}</p>
+                      </div>
+                      <div class="trap-box">
+                        <strong>Junior Trap / Red Flag</strong>
+                        <p style="margin:6px 0 0;">${escapeHtml(q.juniorTrap)}</p>
+                      </div>
+                    </div>
+                    ${q.codeSnippet ? `<pre class="code-block"><code>${escapeHtml(q.codeSnippet)}</code></pre>` : ''}
+                    ${followUpHtml}
+                    ${resourcesHtml}
+                  </div>`
+                : ''
+            }
+          </article>`;
+      })
+      .join('');
+  }
+
+  function renderJdMatcher()       {
+    const p = activeProfile();
+    const jobs = activeJobs();
+    const heatmap = computeTagDemandHeatmap(jobs, p.skillTags || []);
+
+    el.jdHeatmap.innerHTML =
+      heatmap.length === 0
+        ? '<p class="muted-text">No synced jobs for this profile yet.</p>'
+        : heatmap
+            .map(
+              (item) => `
+              <div class="heatmap-row">
+                <div class="heatmap-label">
+                  <span>${escapeHtml(item.tag)}</span>
+                  <span>${item.count} jobs (${item.percent}%)</span>
+                </div>
+                <div class="meter-track"><div class="meter-fill" style="width:${item.percent}%"></div></div>
+              </div>`
+            )
+            .join('');
+
+    el.liveJobsList.innerHTML =
+      jobs.length === 0
+        ? '<p class="muted-text">No active roles in snapshot.</p>'
+        : jobs
+            .slice(0, 20)
+            .map(
+              (j) => `
+              <div class="job-mini-card">
+                <strong>${escapeHtml(j.title)}</strong>
+                <div class="muted-text">${escapeHtml(j.company)} • ${escapeHtml(j.location)}</div>
+                <div class="badge-row" style="margin-top:6px;">
+                  ${(j.tags || []).map((t) => `<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}
+                </div>
+                <div class="row-actions" style="margin-top:8px;">
+                  <button class="accent-btn prep-job-btn" data-jobid="${escapeHtml(j.id)}" type="button">Prep for This Job</button>
+                  ${
+                    isSafeHttpUrl(j.url)
+                      ? `<a class="ghost-btn" style="text-decoration:none;" href="${escapeHtml(j.url)}" target="_blank" rel="noopener noreferrer">Open JD</a>`
+                      : ''
+                  }
+                </div>
+              </div>`
+            )
+            .join('');
+  }
+
+  function runJdAnalysis(title        , description        , existingTags           = [])       {
+    const p = activeProfile();
+    const result = matchJobToQuestions(
+      { title, description, existingTags },
+      activeBank(),
+      p.skillTags || []
+    );
+
+    el.jdMatchResults.innerHTML = `
+      <h3>Matched Prep Checklist${title ? `: ${escapeHtml(title)}` : ''}</h3>
+      <div class="badge-row">
+        ${
+          result.detectedTags.length > 0
+            ? result.detectedTags.map((t) => `<span class="tag-pill">${escapeHtml(t)}</span>`).join('')
+            : '<span class="muted-text">No matching profile skill tags detected in text.</span>'
+        }
+      </div>
+      ${
+        result.uncoveredTags.length > 0
+          ? `<p class="muted-text" style="color:var(--warn);margin-bottom:10px;">Uncovered tags in current question bank: ${result.uncoveredTags.map(escapeHtml).join(', ')}</p>`
+          : ''
+      }
+      <div class="cards-stack">
+        ${
+          result.matchedQuestions.length === 0
+            ? '<p class="muted-text">No curated questions matched yet for this profile.</p>'
+            : result.matchedQuestions
+                .map(
+                  (m) => `
+                  <div class="job-mini-card">
+                    <div class="badge-row">${m.matchedTags.map((t) => `<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}</div>
+                    <strong>${escapeHtml(m.question.title)}</strong>
+                    <p class="muted-text" style="margin-top:4px;">${escapeHtml(m.question.question)}</p>
+                  </div>`
+                )
+                .join('')
+        }
+      </div>`;
+  }
+
+  function renderRetros()       {
+    const query = (el.retroSearch.value || '').trim().toLowerCase();
+    const retros = store.getRetros().filter((r) => {
+      if (!query) return true;
+      return `${r.company} ${r.round} ${r.question} ${r.notes} ${r.tags.join(' ')}`
+        .toLowerCase()
+        .includes(query);
+    });
+
+    el.retroList.innerHTML =
+      retros.length === 0
+        ? '<p class="muted-text">No logged interviews yet. Log your first real round on the left.</p>'
+        : retros
+            .map(
+              (r) => `
+              <div class="job-mini-card">
+                <div class="card-head">
+                  <div>
+                    <strong>${escapeHtml(r.company)}</strong> • <span class="muted-text">${escapeHtml(r.round)} • Score ${r.rating}/5</span>
+                    <div class="badge-row" style="margin-top:6px;">
+                      ${r.tags.map((t) => `<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}
+                    </div>
+                  </div>
+                  <button class="ghost-btn delete-retro-btn" data-retroid="${escapeHtml(r.id)}" type="button">Delete</button>
+                </div>
+                <p style="margin:6px 0;">${escapeHtml(r.question)}</p>
+                ${r.notes ? `<p class="muted-text">${escapeHtml(r.notes)}</p>` : ''}
+              </div>`
+            )
+            .join('');
+  }
+
+  function openAiDrawer(questionText = '', rubricText = '')       {
+    if (questionText) el.coachQuestionInput.value = questionText;
+    if (rubricText) el.coachRubricInput.value = rubricText;
+    el.geminiKeyInput.value = store.getGeminiKey();
+    el.drawerOverlay.hidden = false;
+    el.aiDrawer.hidden = false;
+  }
+
+  function closeAiDrawer()       {
+    el.drawerOverlay.hidden = true;
+    el.aiDrawer.hidden = true;
+  }
+
+  function switchTab(tabId        )       {
+    activeTab = tabId;
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      b.classList.toggle('active', b.getAttribute('data-tab') === activeTab);
+    });
+    document.querySelectorAll('.tab-panel').forEach((p) => {
+      p.classList.toggle('active', p.id === `panel-${activeTab}`);
+    });
+  }
+
+  function renderAll()       {
+    renderProfileControls();
+    renderKpisAndMeters();
+    renderArena();
+    renderJdMatcher();
+    renderRetros();
+  }
+
+  async function syncRemote()                {
+    el.syncBadge.textContent = 'Syncing...';
+    const result = await loadBridgeData({
+      baseUrl: bootstrap.jobBotBaseUrl,
+      fallbackProfiles: bootstrap.fallbackProfiles,
+      fallbackJobs: bootstrap.fallbackJobs
+    });
+    profiles = result.profiles;
+    jobsByProfile = result.jobsByProfile;
+    el.syncBadge.textContent = result.syncStatus === 'live' ? 'Live Synced' : 'Offline Snapshot';
+    el.syncBadge.className = `sync-badge ${result.syncStatus}`;
+    renderAll();
+  }
+
+  try {
+    const savedTheme = window.localStorage.getItem(THEME_KEY);
+    if (savedTheme === 'light' || savedTheme === 'dark') {
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    }
+  } catch {
+    // Ignore storage error
+  }
+
+  el.themeToggle.addEventListener('click', () => {
+    const curr = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    applyTheme(curr);
+  });
+
+  el.retrySyncBtn.addEventListener('click', () => {
+    void syncRemote();
+  });
+
+  el.profileSelect.addEventListener('change', () => {
+    activeProfileId = el.profileSelect.value;
+    weakSpotMode = false;
+    renderAll();
+  });
+
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.getAttribute('data-tab');
+      if (next) switchTab(next);
+    });
+  });
+
+  [el.filterTag, el.filterDifficulty, el.filterFormat, el.filterMastery].forEach((sel) => {
+    sel.addEventListener('change', () => {
+      weakSpotMode = false;
+      renderArena();
+    });
+  });
+
+  el.searchInput.addEventListener('input', () => renderArena());
+
+  el.drillWeakBtn.addEventListener('click', () => {
+    weakSpotMode = !weakSpotMode;
+    el.drillWeakBtn.textContent = weakSpotMode ? 'Exit Weak-Spot Drill' : 'Drill Weak Spots';
+    renderArena();
+  });
+
+  const resetFilters = ()       => {
+    weakSpotMode = false;
+    el.drillWeakBtn.textContent = 'Drill Weak Spots';
+    el.searchInput.value = '';
+    el.filterTag.value = 'all';
+    el.filterDifficulty.value = 'all';
+    el.filterFormat.value = 'all';
+    el.filterMastery.value = 'all';
+    renderArena();
+  };
+
+  el.resetFiltersBtn.addEventListener('click', resetFilters);
+
+  el.readinessBars.addEventListener('click', (e) => {
+    const target = (e.target               ).closest             ('[data-filter-tag]');
+    if (!target) return;
+    el.filterTag.value = target.dataset.filterTag || 'all';
+    weakSpotMode = false;
+    renderArena();
+  });
+
+  el.questionsContainer.addEventListener('click', (e) => {
+    const node = e.target               ;
+    if (node.id === 'empty-reset-btn') {
+      resetFilters();
+      return;
+    }
+
+    const masteryBtn = node.closest             ('.mastery-btn');
+    if (masteryBtn) {
+      const qid = masteryBtn.dataset.qid ;
+      const st = masteryBtn.dataset.status                 ;
+      const current = store.getMasteryMap()[qid];
+      store.setMastery(qid, current === st ? 'unseen' : st);
+      renderKpisAndMeters();
+      renderArena();
+      return;
+    }
+
+    const toggleBtn = node.closest             ('.toggle-answer-btn');
+    if (toggleBtn) {
+      const qid = toggleBtn.dataset.qid ;
+      if (revealedIds.has(qid)) revealedIds.delete(qid);
+      else revealedIds.add(qid);
+      renderArena();
+      return;
+    }
+
+    const followBtn = node.closest             ('.next-followup-btn');
+    if (followBtn) {
+      const qid = followBtn.dataset.qid ;
+      followUpProgress.set(qid, (followUpProgress.get(qid) || 0) + 1);
+      renderArena();
+      return;
+    }
+
+    const removeBmBtn = node.closest             ('.remove-bm-btn');
+    if (removeBmBtn) {
+      store.removeBookmark(removeBmBtn.dataset.bmid );
+      renderArena();
+      return;
+    }
+
+    const aiBtn = node.closest             ('.ai-practice-btn');
+    if (aiBtn) {
+      const q = activeBank().find((item) => item.id === aiBtn.dataset.qid);
+      if (q) openAiDrawer(q.question, q.seniorAnswer);
+    }
+  });
+
+  el.questionsContainer.addEventListener('submit', (e) => {
+    const form = (e.target               ).closest                 ('.bm-form');
+    if (!form) return;
+    e.preventDefault();
+    const qid = form.dataset.qid ;
+    const title = (form.querySelector('.bm-title')                    ).value;
+    const url = (form.querySelector('.bm-url')                    ).value;
+    const note = (form.querySelector('.bm-note')                    ).value;
+    const res = store.addBookmark(qid, { title, url, note });
+    if (!res.ok) {
+      showToast(res.error || 'Could not save link.');
+      return;
+    }
+    showToast('Saved personal study link.');
+    renderArena();
+  });
+
+  el.liveJobsList.addEventListener('click', (e) => {
+    const btn = (e.target               ).closest             ('.prep-job-btn');
+    if (!btn) return;
+    const job = activeJobs().find((j) => j.id === btn.dataset.jobid);
+    if (!job) return;
+    el.customJdTitle.value = `${job.title} @ ${job.company}`;
+    el.customJdText.value = job.description || job.title;
+    runJdAnalysis(job.title, job.description, job.tags);
+  });
+
+  el.analyzeJdBtn.addEventListener('click', () => {
+    runJdAnalysis(el.customJdTitle.value, el.customJdText.value);
+  });
+
+  el.aiGenerateJdBtn.addEventListener('click', async () => {
+    const key = store.getGeminiKey();
+    if (!key) {
+      openAiDrawer();
+      showToast('Save your Gemini API key first.');
+      return;
+    }
+    el.jdMatchResults.innerHTML = '<p class="muted-text">Generating tailored interview questions with Gemini...</p>';
+    const res = await generateQuestionsWithGemini({
+      apiKey: key,
+      jobTitle: el.customJdTitle.value || activeProfile().name,
+      jobDescription: el.customJdText.value
+    });
+    if (!res.ok) {
+      el.jdMatchResults.innerHTML = `<p class="muted-text" style="color:var(--danger);">${escapeHtml(res.error || 'Failed')}</p>`;
+      return;
+    }
+    el.jdMatchResults.innerHTML = `
+      <h3>AI-Generated JD Practice Questions</h3>
+      <div class="cards-stack">
+        ${(res.questions || [])
+          .map(
+            (q) => `
+            <div class="job-mini-card">
+              <span class="tag-pill">${escapeHtml(q.focusTag)}</span>
+              <p style="margin:6px 0;"><strong>${escapeHtml(q.question)}</strong></p>
+              <p class="muted-text">Tests: ${escapeHtml(q.whatInterviewerTests)}</p>
+            </div>`
+          )
+          .join('')}
+      </div>`;
+  });
+
+  el.retroForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const rawTags = el.retroTags.value
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const res = store.addRetro({
+      company: el.retroCompany.value,
+      round: el.retroRound.value,
+      tags: rawTags,
+      difficulty: el.retroDifficulty.value                    ,
+      rating: Number(el.retroRating.value),
+      question: el.retroQuestion.value,
+      notes: el.retroNotes.value
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Invalid retro entry.');
+      return;
+    }
+    el.retroForm.reset();
+    showToast('Interview retro saved.');
+    renderRetros();
+  });
+
+  el.retroSearch.addEventListener('input', () => renderRetros());
+
+  el.retroList.addEventListener('click', (e) => {
+    const btn = (e.target               ).closest             ('.delete-retro-btn');
+    if (!btn) return;
+    store.deleteRetro(btn.dataset.retroid );
+    renderRetros();
+  });
+
+  el.exportBackupBtn.addEventListener('click', () => {
+    const blob = new Blob([store.exportBackupJson()], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'interview-prep-hub-backup.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  el.importBackupInput.addEventListener('change', async () => {
+    const file = el.importBackupInput.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const res = store.importBackupJson(text);
+    el.importBackupInput.value = '';
+    if (!res.ok) {
+      showToast(res.error || 'Import failed.');
+      return;
+    }
+    showToast(`Imported ${res.importedRetros ?? 0} retro entries.`);
+    renderAll();
+  });
+
+  el.openAiCoachBtn.addEventListener('click', () => openAiDrawer());
+  el.closeAiDrawerBtn.addEventListener('click', closeAiDrawer);
+  el.drawerOverlay.addEventListener('click', closeAiDrawer);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !el.aiDrawer.hidden) {
+      closeAiDrawer();
+    }
+  });
+
+  el.saveGeminiKeyBtn.addEventListener('click', () => {
+    store.setGeminiKey(el.geminiKeyInput.value);
+    showToast('Gemini API key saved to browser localStorage.');
+  });
+
+  el.clearGeminiKeyBtn.addEventListener('click', () => {
+    store.setGeminiKey('');
+    el.geminiKeyInput.value = '';
+    showToast('Gemini API key cleared.');
+  });
+
+  el.submitCoachBtn.addEventListener('click', async () => {
+    el.coachOutput.innerHTML = '<p class="muted-text">Evaluating answer with Gemini...</p>';
+    const res = await evaluateAnswerWithGemini({
+      apiKey: store.getGeminiKey(),
+      question: el.coachQuestionInput.value,
+      seniorRubric: el.coachRubricInput.value || 'Evaluate depth, architecture trade-offs, security, and edge cases.',
+      candidateAnswer: el.coachAnswerInput.value
+    });
+
+    if (!res.ok || !res.evaluation) {
+      el.coachOutput.innerHTML = `<p style="color:var(--danger);margin:0;">${escapeHtml(res.error || 'Evaluation failed.')}</p>`;
+      return;
+    }
+
+    const ev = res.evaluation;
+    el.coachOutput.innerHTML = `
+      <strong>Score: ${ev.score}/10</strong>
+      <div><strong>Strengths:</strong><ul>${ev.strengths.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ul></div>
+      <div><strong>Missing Senior Points:</strong><ul>${ev.missingPoints.map((m) => `<li>${escapeHtml(m)}</li>`).join('')}</ul></div>
+      <div><strong>Next Follow-Up:</strong> <span class="muted-text">${escapeHtml(ev.followUpQuestion)}</span></div>`;
+  });
+
+  const params = new URLSearchParams(window.location.search);
+  const paramProfile = params.get('profile');
+  if (paramProfile && profiles.some((p) => p.id === paramProfile)) {
+    activeProfileId = paramProfile;
+  }
+
+  renderAll();
+  void syncRemote().then(() => {
+    const jobId = params.get('job');
+    if (jobId) {
+      const targetJob = activeJobs().find((j) => j.id === jobId);
+      if (targetJob) {
+        switchTab('jd-matcher');
+        el.customJdTitle.value = `${targetJob.title} @ ${targetJob.company}`;
+        el.customJdText.value = targetJob.description || targetJob.title;
+        runJdAnalysis(targetJob.title, targetJob.description, targetJob.tags);
+      }
+    }
+  });
+
+  if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApp);
+  } else {
+    initApp();
+  }
+}
+})();

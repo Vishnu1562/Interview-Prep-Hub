@@ -1,0 +1,205 @@
+# Automation Test Specification — Interview Prep Hub
+
+## Feature / Change
+Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-Hub`) built with **Vanilla TypeScript + HTML/CSS**, compiled to static `docs/` for GitHub Pages. Designed around the synced Job Radar profiles exported by `Job_Bot` (`profiles.json` + `jobs.json`), launching with a deep **Power Platform (3–8 years)** interview preparation bank, verified free YouTube & Microsoft Learn resource links, live JD-to-question matching, personal Interview Retro Vault, and an optional BYO-key Gemini AI Mock Coach.
+
+---
+
+## Desired Behavior
+1. **Job Radar Profile & Feed Sync (`profiles.json` + `jobs.json`):**
+   - Loads live profile metadata (`id`, `name`, `accentColor`, `experience`, `queryTerms`, `skillTags`, `defaultTag`) and active job listings from `https://vishnu1562.github.io/Job_Bot/` (`profiles.json` and `jobs.json`).
+   - Defaults to `power-platform` and renders all synced profiles in the profile selector; profiles without an active question pack yet (`full-stack`, `java-backend`, `plsql-developer`) display a clean "Coming Soon" roadmap while still exposing their live job-demand heatmap from `jobs.json`.
+   - Falls back automatically to bundled offline JSON snapshots when remote fetches fail or the app is opened offline (`file://`).
+2. **Power Platform Topic & Drill Arena (3–8 Years):**
+   - Filters curated questions across all 10 Power Platform skill tags (`[Canvas Apps]`, `[Power Automate]`, `[Dataverse]`, `[SharePoint Online]`, `[M365 / PL-400]`, `[Copilot Studio]`, `[Model-Driven]`, `[Power Pages]`, `[PCF]`, `[Dynamics 365]`), difficulty (`mid` 3–5y / `senior` 5–8y), format (`concept`, `follow-up`, `spot-bug`, `architecture`), mastery state (`all`, `needs-work`, `confident`, `mastered`, `unseen`), and keyword search.
+   - Displays **TL;DR Senior Answer**, **Junior Trap vs. Senior Answer**, optional **Power Fx / OData / Architecture Code Snippet**, and interactive **3-level Follow-Up Trap Chains**.
+   - Tracks per-question mastery in `localStorage`, calculates overall and per-tag readiness %, and offers a 1-click **"Drill Weak Spots"** mode.
+3. **Verified Free Learning Resources + Personal Bookmarks:**
+   - Every topic/question attaches curated, **verified free** (`isFree: true`) YouTube video/playlist/search references and Microsoft Learn documentation links (explicitly avoiding members-only paywalled videos like Reza Dorrani's paid tiers, while surfacing free public videos from Reza Dorrani, Shane Young, Lisa Crosbie, April Dunnam, and Microsoft Learn).
+   - Users can attach personal study links (`https://...`) and personal notes to any question/topic (`localStorage` + JSON backup).
+4. **Live JD Prep Matcher:**
+   - Computes a **Market Demand Tag Heatmap** from active `jobs.json` roles for the active profile.
+   - Selecting any live job ("Prep for This Job") or pasting custom JD text extracts matching skill tags/keywords, ranks matching interview questions, and flags uncovered skill gaps.
+5. **Interview Retro Vault:**
+   - Allows logging real interview rounds (company, round, tags, difficulty, self-rating, question text, answer notes), searching/filtering entries, and exporting/importing JSON backups.
+6. **Optional BYO-Key Gemini AI Mock Coach:**
+   - Stores a user-provided Gemini API key strictly in browser `localStorage` (optional, disabled by default).
+   - Evaluates a user's typed answer against the question's senior rubric or generates tailored follow-up questions from a selected/pasted JD via direct browser `fetch` to Gemini API.
+
+---
+
+## Preconditions
+- Node.js 22+ (uses `--experimental-strip-types` and `node:test`).
+- Zero heavy runtime npm dependencies; static output built to `docs/`.
+- `Job_Bot` exports `docs/profiles.json` and `docs/jobs.json` publicly on GitHub Pages (`https://vishnu1562.github.io/Job_Bot/`).
+
+---
+
+## Test Data
+- **Synced Profiles Snapshot:** 4 profiles matching `Job_Bot/docs/profiles.json` (`power-platform`, `full-stack`, `java-backend`, `plsql-developer`).
+- **Live/Snapshot Jobs:** Sample `PortalJobItem[]` entries across profiles with `title`, `company`, `location`, `tags`, `description`, `url`, `tier`.
+- **Power Platform Question Bank:** Curated questions covering all 10 tags, each with `id`, `profileId`, `tags`, `difficulty`, `format`, `frequency` (`high` | `medium`), `question`, `seniorAnswer`, `juniorTrap`, `followUps` (optional 3-level chain), `codeSnippet` (optional), and `resources` (verified free `https://` links).
+
+---
+
+## Happy Flows
+
+### [HF-001] Live Bridge Sync & Offline Snapshot Fallback
+- **Preconditions**: App initializes in browser or data loader module runs.
+- **Action**: Requests `profiles.json` and `jobs.json` from configured `Job_Bot` base URL; falls back to bundled snapshot JSON if remote fails.
+- **Expected Result**: Profile list and active jobs hydrate cleanly; sync indicator reflects `Live Synced` on remote success or `Offline Snapshot` on fallback.
+- **Final State**: App ready with 4 profiles and job listings loaded.
+
+### [HF-002] Profile Switcher & Coming Soon Roadmap
+- **Preconditions**: 4 synced profiles loaded (`power-platform` active, others without question packs).
+- **Action**: User selects `power-platform` (default) vs `full-stack` / `java-backend` / `plsql-developer`.
+- **Expected Result**: `power-platform` shows full Topic & Drill Arena + Readiness KPIs; profiles without question packs display a clean Coming Soon pack notice while still rendering their live `jobs.json` demand heatmap in JD Matcher.
+- **Final State**: Clean multi-profile navigation with zero errors.
+
+### [HF-003] Topic & Drill Arena Multi-Facet Filtering
+- **Preconditions**: Power Platform question bank loaded.
+- **Action**: User filters by skill tag (`[Canvas Apps]`, `[Power Automate]`, etc.), difficulty (`mid` / `senior`), format (`concept`, `follow-up`, `spot-bug`, `architecture`), mastery status, or search text.
+- **Expected Result**: Question list updates immediately to exact intersection of active filters; visible count badge updates.
+- **Final State**: Filtered drill set displayed.
+
+### [HF-004] Junior Trap vs. Senior Answer & Follow-Up Chain Drill-Down
+- **Preconditions**: Question card displayed in Topic & Drill Arena.
+- **Action**: User clicks "Reveal Answer" and steps through Follow-Up Levels 1 → 2 → 3.
+- **Expected Result**: Displays Senior 3–8 yr answer, Junior Trap comparison, optional Power Fx/OData snippet, and progressive follow-up prompts + answers.
+- **Final State**: Full depth drill completed for the card.
+
+### [HF-005] Verified Free Learning Resources & Personal Bookmark Attachment
+- **Preconditions**: Question card or topic drawer open.
+- **Action**: User inspects curated free YouTube/Microsoft Learn resources (`Free` badge) and adds a personal `https://` link + study note.
+- **Expected Result**: Curated links open safely in new tab (`rel="noopener noreferrer"`), and personal bookmark persists in `localStorage` across reloads.
+- **Final State**: Topic enriched with personal free resources.
+
+### [HF-006] Mastery Tracking, Readiness % & Drill Weak Spots
+- **Preconditions**: User marks questions with mastery status (`needs-work`, `confident`, `mastered`).
+- **Action**: Updates mastery status on cards and clicks "Drill Weak Spots".
+- **Expected Result**: Overall readiness % and per-tag readiness bars recalculate immediately; "Drill Weak Spots" filters to `needs-work` and high-frequency unseen items.
+- **Final State**: Persisted mastery state in `localStorage`.
+
+### [HF-007] Live JD Prep Matcher & Market Demand Heatmap
+- **Preconditions**: Jobs loaded for active profile (`jobs.json` or snapshot) or user pastes custom JD text.
+- **Action**: User views Market Demand Tag Heatmap, clicks "Prep for This Job" on a job card, or submits custom JD text.
+- **Expected Result**: Matcher extracts matching skill tags and high-signal Power Platform keywords, ranks relevant questions by overlap score, and highlights uncovered tags/gaps.
+- **Final State**: Tailored JD prep checklist ready.
+
+### [HF-008] Interview Retro Vault (Create, Filter, Export/Import)
+- **Preconditions**: User navigates to Interview Retro Vault tab.
+- **Action**: User logs a real interview question (Company, Round, Tags, Difficulty, Rating, Notes), searches entries, and exports/imports JSON backup.
+- **Expected Result**: Retro entry saves to `localStorage`, renders immediately, filters accurately, and round-trips cleanly via JSON export/import.
+- **Final State**: Personal interview history preserved.
+
+### [HF-009] Optional BYO-Key Gemini AI Mock Coach
+- **Preconditions**: User opens AI Mock Coach drawer and saves a personal Gemini API key in `localStorage`.
+- **Action**: User submits a typed answer for rubric grading or submits a JD to generate extra practice questions.
+- **Expected Result**: Calls Gemini `generateContent` endpoint with structured prompt, parses feedback (score, strengths, gaps, follow-up), and renders safely escaped output.
+- **Final State**: Immediate AI coaching feedback without any backend server.
+
+### [HF-010] Static Build Pipeline (`docs/` GitHub Pages Output)
+- **Preconditions**: TypeScript source modules in `src/` and data files in `src/data/`.
+- **Action**: Execute `npm run build`.
+- **Expected Result**: Emits valid static `docs/index.html`, `docs/styles.css`, `docs/app.js`, `docs/data/power-platform.json`, `docs/data/fallback-profiles.json`, `docs/data/fallback-jobs.json`, `docs/favicon.svg`, `docs/manifest.webmanifest`, `docs/sw.js`, and `docs/.nojekyll` with zero raw template placeholders.
+- **Final State**: Ready for `file://` preview, local HTTP preview, and GitHub Pages deployment.
+
+---
+
+## Negative Flows
+
+### [NF-001] Remote Data Fetch Failure / Timeout
+- **Preconditions**: Network offline or `Job_Bot` URL returns HTTP 404/500 or invalid JSON.
+- **Action**: App initialization fetches `profiles.json` and `jobs.json`.
+- **Expected Result**: Gracefully falls back to bundled snapshot JSON without unhandled rejections; status badge indicates `Offline Snapshot`.
+- **Final State**: Full offline functionality maintained.
+
+### [NF-002] Missing or Rejected Gemini API Key
+- **Preconditions**: AI Coach invoked with empty key, or Gemini API returns HTTP 400/401/403/429.
+- **Action**: User clicks "Evaluate Answer" or "Generate Questions".
+- **Expected Result**: Missing key displays inline guidance without issuing a network request; API error displays user-friendly message and preserves user's typed input.
+- **Final State**: Zero data loss; predictable error state.
+
+### [NF-003] Malformed JSON Import in Retro Vault / Bookmarks
+- **Preconditions**: User selects or pastes invalid JSON or wrong-schema backup payload.
+- **Action**: Import parser validates structure before committing.
+- **Expected Result**: Rejects invalid payload with clear toast error and leaves existing `localStorage` state untouched.
+- **Final State**: Existing user records remain intact.
+
+### [NF-004] Zero Matching Questions for Combined Filters
+- **Preconditions**: User selects restrictive tag + difficulty + search query matching 0 questions.
+- **Action**: Filter engine evaluates dataset.
+- **Expected Result**: Renders friendly empty state with 1-click "Reset Filters" button.
+- **Final State**: Easy recovery to full list.
+
+### [NF-005] Unsafe URL Rejection
+- **Preconditions**: User attempts to save a custom resource link with `javascript:alert(1)`, `data:`, or malformed text.
+- **Action**: URL validator runs on resource save and before rendering external links.
+- **Expected Result**: Rejects non-`http(s)://` URLs with validation feedback; never renders unsafe `href`.
+- **Final State**: XSS-safe link handling.
+
+---
+
+## Edge Cases
+
+### [EC-001] Restricted `localStorage` Resilience
+- **Preconditions**: Browser throws `SecurityError` or `QuotaExceededError` on `localStorage` access.
+- **Action**: App reads/writes mastery state, retro logs, personal links, or API key.
+- **Expected Result**: Safe `try/catch` wrapper falls back to in-memory state without crashing UI.
+- **Final State**: App remains usable in private/restricted contexts.
+
+### [EC-002] XSS-Safe Rendering Across All Dynamic Text
+- **Preconditions**: Custom JD text, retro notes, job descriptions, or AI responses contain `<script>`, `<img onerror=...>`, or HTML entities.
+- **Action**: Escaping utility sanitizes all interpolated strings before DOM insertion.
+- **Expected Result**: Displayed as harmless plain text; zero script execution.
+- **Final State**: XSS-safe DOM.
+
+### [EC-003] Skill & Keyword Boundary Matching in JD Matcher
+- **Preconditions**: JD contains `"JavaScript"` (should not match `[Java]`), `"PL-400"`, `"Power Automate"`, `"D365"`, `"PCF"`, `"CDS"`.
+- **Action**: `matchJobToQuestions` tokenizes and applies word-boundary matching.
+- **Expected Result**: Accurately matches Power Platform tags/keywords without false substring positives.
+- **Final State**: High-precision JD-to-question ranking.
+
+### [EC-004] Question Bank & Free Resource Integrity Contract
+- **Preconditions**: Curated question bank JSON loaded in tests/build.
+- **Action**: Schema validator inspects all questions and attached resources.
+- **Expected Result**: Every question has unique `id`, valid `profileId`, `tags.length >= 1`, non-empty `question`, `seniorAnswer`, `juniorTrap`; every curated resource has `isFree === true`, valid `https://` URL, non-empty `title` and `creator`.
+- **Final State**: Guaranteed clean, zero-paywall curated dataset.
+
+### [EC-005] Responsive Mobile Layout & Escape Key Drawer Handling
+- **Preconditions**: Viewport `< 640px` or AI Coach / Resource modal open.
+- **Action**: User presses `Escape` or clicks backdrop overlay; inspects mobile grid stacking.
+- **Expected Result**: Modal/drawer closes cleanly; mobile layout stacks cleanly without horizontal overflow.
+- **Final State**: Smooth desktop & mobile UX.
+
+---
+
+## Validation Rules
+- `VR-001`: Custom resource URLs must parse via `new URL(...)` with protocol `http:` or `https:`.
+- `VR-002`: Retro Vault entries require non-empty `company`, `question`, and valid rating (`1`–`5`).
+- `VR-003`: Question IDs in a profile bank must be unique non-empty slugs.
+- `VR-004`: Gemini API key is never written to build artifacts, git files, or URL query params in logs; stored only in client `localStorage`.
+
+## Loading / State Transitions
+- `ST-001`: `INIT` -> `LOADING_BRIDGE` -> (`LIVE_SYNCED` | `OFFLINE_SNAPSHOT`) -> `READY`.
+- `ST-002`: AI Coach request: `IDLE` -> `SUBMITTING` -> (`SUCCESS` | `ERROR`).
+
+## Recovery / Retry
+- `RR-001`: Remote `fetch` to `profiles.json` / `jobs.json` uses timeout guard and falls back silently to bundled snapshot; user can click "Retry Sync" manually.
+
+## Authentication / Authorization
+- `AUTH-001`: Public static site requires no login; Gemini AI Coach uses optional user-supplied BYO API key via header/endpoint (`x-goog-api-key`) solely from browser `localStorage`.
+
+## Regression Requirements
+- `REG-001`: Running `npm run build` followed by `npm test` passes 100% of unit, integrity, and build artifact checks with zero TypeScript type errors (`tsc --noEmit`).
+
+## Priority
+- **P0 (V1 Core):** `HF-001`–`HF-008`, `HF-010`, `NF-001`, `NF-003`–`NF-005`, `EC-001`–`EC-004`, `VR-001`–`VR-004`.
+- **P1 (V1 Enhanced):** `HF-009`, `NF-002`, `EC-005`.
+
+## Implementation Notes
+- Build script (`src/build.ts`) uses Node's `stripTypeScriptTypes` to compile modular TypeScript (`src/core/*`, `src/client/*`) into a single browser-safe `docs/app.js` that works both on GitHub Pages (`https://`) and local `file://` / `localhost`.
+- Power Platform curated bank covers all 10 tags from `Job_Bot/src/profiles/powerPlatformProfile.ts`.
+
+## Unverified Decisions
+- Exact GitHub Pages URL for `Job_Bot` (`https://vishnu1562.github.io/Job_Bot/`) is inferred from the repository URL in `Job_Bot/README.md`; configurable via UI settings / constant and resiliently backed by bundled offline snapshots.

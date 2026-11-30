@@ -1,0 +1,5 @@
+node_modules/
+test-dist-docs/
+test-docs-build-temp/
+.DS_Store
+Thumbs.db

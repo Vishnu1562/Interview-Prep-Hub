@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Interview Prep Hub • Job Radar Companion</title>
+  <meta name="theme-color" content="#0b1120">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top-navbar">
+    <div class="nav-inner">
+      <div class="brand-group">
+        <a href="#" class="brand-logo">
+          <img src="favicon.svg" alt="" width="24" height="24">
+          <span>Interview Prep Hub</span>
+        </a>
+        <span id="sync-badge" class="sync-badge snapshot">Loading...</span>
+        <button id="retry-sync-btn" class="icon-pill-btn" type="button" title="Refresh live Job Radar sync">Sync</button>
+      </div>
+
+      <div class="nav-actions">
+        <label class="sr-only" for="profile-select">Select Profile</label>
+        <select id="profile-select" class="nav-select"></select>
+        <button id="open-ai-coach-btn" class="primary-pill-btn" type="button">AI Coach</button>
+        <button id="theme-toggle" class="icon-pill-btn" type="button" title="Toggle Dark/Light Theme">Theme</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-shell">
+    <section class="hero-card">
+      <div class="hero-copy">
+        <div class="hero-eyebrow" id="profile-band-badge">3–8 Years • Job Radar Synced</div>
+        <h1 id="hero-title">Power Platform Interview Prep</h1>
+        <p id="hero-subtitle">High-signal 3–8 yr scenarios, Junior Trap comparisons, verified free YouTube/Microsoft Learn refs, and live JD matching.</p>
+      </div>
+      <div class="kpi-strip">
+        <div class="kpi-box">
+          <span class="kpi-label">Readiness</span>
+          <strong class="kpi-value" id="kpi-readiness">0%</strong>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Mastered</span>
+          <strong class="kpi-value" id="kpi-mastered">0 / 0</strong>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Needs Work</span>
+          <strong class="kpi-value warn" id="kpi-needs-work">0</strong>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Synced Jobs</span>
+          <strong class="kpi-value" id="kpi-jobs-count">0</strong>
+        </div>
+      </div>
+    </section>
+
+    <nav class="tab-bar" role="tablist">
+      <button id="tab-arena" class="tab-btn active" data-tab="arena" type="button">Topic &amp; Drill Arena</button>
+      <button id="tab-jd-matcher" class="tab-btn" data-tab="jd-matcher" type="button">Live JD Prep Matcher</button>
+      <button id="tab-retro-vault" class="tab-btn" data-tab="retro-vault" type="button">Interview Retro Vault</button>
+    </nav>
+
+    <!-- Tab 1: Topic & Drill Arena -->
+    <section id="panel-arena" class="tab-panel active">
+      <div id="readiness-bars" class="readiness-grid"></div>
+
+      <div class="toolbar-card">
+        <div class="toolbar-row">
+          <input id="search-input" type="search" class="search-input" placeholder="Search delegation, trigger conditions, PCF, security roles...">
+          <button id="drill-weak-btn" class="accent-btn" type="button">Drill Weak Spots</button>
+          <button id="reset-filters-btn" class="ghost-btn" type="button">Reset</button>
+        </div>
+        <div class="filter-row">
+          <select id="filter-tag" class="filter-select"><option value="all">All Skill Tags</option></select>
+          <select id="filter-difficulty" class="filter-select">
+            <option value="all">All Levels</option>
+            <option value="mid">Mid (3–5y)</option>
+            <option value="senior">Senior (5–8y)</option>
+          </select>
+          <select id="filter-format" class="filter-select">
+            <option value="all">All Formats</option>
+            <option value="follow-up">Follow-Up Chain</option>
+            <option value="spot-bug">Spot the Bug</option>
+            <option value="architecture">Architecture</option>
+            <option value="concept">Core Concept</option>
+          </select>
+          <select id="filter-mastery" class="filter-select">
+            <option value="all">All Progress</option>
+            <option value="needs-work">Needs Work</option>
+            <option value="unseen">Unseen</option>
+            <option value="confident">Confident</option>
+            <option value="mastered">Mastered</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="results-meta" id="arena-results-meta"></div>
+      <div id="questions-container" class="cards-stack"></div>
+    </section>
+
+    <!-- Tab 2: Live JD Prep Matcher -->
+    <section id="panel-jd-matcher" class="tab-panel">
+      <div class="jd-layout">
+        <div class="jd-column">
+          <div class="panel-card">
+            <h2>Market Demand Tag Heatmap</h2>
+            <p class="muted-text">Ranked by live Job Radar postings for this profile.</p>
+            <div id="jd-heatmap" class="heatmap-list"></div>
+          </div>
+
+          <div class="panel-card">
+            <h2>Live Jobs from Job Radar</h2>
+            <p class="muted-text">Pick a role to generate a tailored interview checklist.</p>
+            <div id="live-jobs-list" class="jobs-mini-list"></div>
+          </div>
+        </div>
+
+        <div class="jd-column">
+          <div class="panel-card">
+            <h2>Analyze Custom or Selected JD</h2>
+            <input id="custom-jd-title" type="text" class="text-input" placeholder="Role title (e.g. Senior Power Platform Developer)">
+            <textarea id="custom-jd-text" rows="5" class="textarea-input" placeholder="Paste any job description or click 'Prep for This Job' on the left..."></textarea>
+            <div class="row-actions">
+              <button id="analyze-jd-btn" class="primary-pill-btn" type="button">Match Questions</button>
+              <button id="ai-generate-jd-btn" class="accent-btn" type="button">AI Extra Questions</button>
+            </div>
+          </div>
+
+          <div id="jd-match-results" class="panel-card">
+            <p class="muted-text">Select a live job or paste a job description to see matched questions and skill gaps.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Interview Retro Vault -->
+    <section id="panel-retro-vault" class="tab-panel">
+      <div class="jd-layout">
+        <div class="panel-card">
+          <h2>Log Real Interview Question</h2>
+          <form id="retro-form" class="retro-form">
+            <input id="retro-company" type="text" class="text-input" placeholder="Company (e.g. Accenture, Infosys, Product Co)" required>
+            <div class="two-col">
+              <input id="retro-round" type="text" class="text-input" placeholder="Round (e.g. L1, L2 Architecture)" value="Technical Round">
+              <select id="retro-difficulty" class="filter-select">
+                <option value="mid">Mid (3–5y)</option>
+                <option value="senior">Senior (5–8y)</option>
+              </select>
+            </div>
+            <div class="two-col">
+              <input id="retro-tags" type="text" class="text-input" placeholder="Tags (comma separated, e.g. [Dataverse], [PCF])">
+              <select id="retro-rating" class="filter-select">
+                <option value="5">Self-Score: 5/5 Nailed It</option>
+                <option value="4">Self-Score: 4/5 Solid</option>
+                <option value="3" selected>Self-Score: 3/5 Okay</option>
+                <option value="2">Self-Score: 2/5 Shaky</option>
+                <option value="1">Self-Score: 1/5 Missed</option>
+              </select>
+            </div>
+            <textarea id="retro-question" rows="3" class="textarea-input" placeholder="Exact question asked..." required></textarea>
+            <textarea id="retro-notes" rows="3" class="textarea-input" placeholder="Follow-ups, what went well, or what to review..."></textarea>
+            <button class="primary-pill-btn" type="submit">Save to Vault</button>
+          </form>
+        </div>
+
+        <div class="panel-card">
+          <div class="vault-header">
+            <h2>Saved Retro Entries</h2>
+            <div class="row-actions">
+              <button id="export-backup-btn" class="ghost-btn" type="button">Export JSON</button>
+              <label class="ghost-btn file-label">
+                Import JSON
+                <input id="import-backup-input" type="file" accept="application/json" hidden>
+              </label>
+            </div>
+          </div>
+          <input id="retro-search" type="search" class="search-input" placeholder="Filter logged interviews by company, tag, or question...">
+          <div id="retro-list" class="cards-stack"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Optional BYO-Key Gemini AI Coach Drawer -->
+  <div id="drawer-overlay" class="drawer-overlay" hidden></div>
+  <aside id="ai-coach-drawer" class="ai-drawer" hidden aria-label="AI Mock Interview Coach">
+    <div class="drawer-header">
+      <div>
+        <h3>Gemini AI Mock Coach</h3>
+        <p class="muted-text">Optional BYO key — stored locally in your browser only.</p>
+      </div>
+      <button id="close-ai-drawer-btn" class="icon-pill-btn" type="button">Close</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="key-box">
+        <label for="gemini-key-input">Gemini API Key (Google AI Studio)</label>
+        <div class="row-actions">
+          <input id="gemini-key-input" type="password" class="text-input" placeholder="AIza...">
+          <button id="save-gemini-key-btn" class="primary-pill-btn" type="button">Save Key</button>
+          <button id="clear-gemini-key-btn" class="ghost-btn" type="button">Clear</button>
+        </div>
+      </div>
+
+      <div class="coach-box">
+        <label for="coach-question-input">Question Prompt</label>
+        <textarea id="coach-question-input" rows="2" class="textarea-input" placeholder="Pick 'Practice with AI' on any question card or type your own..."></textarea>
+        <input id="coach-rubric-input" type="hidden">
+
+        <label for="coach-answer-input">Your Spoken/Written Answer</label>
+        <textarea id="coach-answer-input" rows="6" class="textarea-input" placeholder="Explain your approach as you would in the interview..."></textarea>
+
+        <button id="submit-coach-btn" class="primary-pill-btn" type="button">Evaluate My Answer</button>
+      </div>
+
+      <div id="coach-output" class="coach-output"></div>
+    </div>
+  </aside>
+
+  <footer class="site-footer">
+    Interview Prep Hub • Synced with Job Radar Profiles • Zero-Backend Static PWA
+  </footer>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script id="bootstrap-data" type="application/json">{{BOOTSTRAP_JSON}}</script>
+  <script src="app.js"></script>
+</body>
+</html>
