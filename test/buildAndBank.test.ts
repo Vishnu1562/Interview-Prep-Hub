@@ -73,6 +73,10 @@ describe('[HF-010, EC-004, REG-001] Curated Power Platform Bank & Static Build',
       assert.ok(html.includes('id="tab-jd-matcher"'), 'index.html must contain JD Prep Matcher tab');
       assert.ok(html.includes('id="tab-retro-vault"'), 'index.html must contain Retro Vault tab');
       assert.ok(html.includes('id="ai-coach-drawer"'), 'index.html must contain AI Coach drawer');
+      assert.ok(html.includes('id="coach-tab-practice"'), 'AI Coach drawer must have Practice tab');
+      assert.ok(html.includes('id="coach-tab-settings"'), 'AI Coach drawer must have API Key settings tab');
+      assert.ok(html.includes('id="coach-panel-practice"'), 'AI Coach drawer must have Practice panel');
+      assert.ok(html.includes('id="coach-panel-settings"'), 'AI Coach drawer must have API Key settings panel');
       assert.strictEqual(/\{\{[A-Z0-9_]+\}\}/.test(html), false, 'index.html must not contain unreplaced placeholders');
       assert.ok(/<button[^>]*id="theme-toggle"[^>]*>[\s\S]*?<svg\b/i.test(html), '#theme-toggle must render an SVG icon instead of plain text');
 

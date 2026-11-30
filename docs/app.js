@@ -1267,6 +1267,11 @@ function initApp()       {
     importBackupInput: document.getElementById('import-backup-input')                    ,
     openAiCoachBtn: document.getElementById('open-ai-coach-btn')                     ,
     closeAiDrawerBtn: document.getElementById('close-ai-drawer-btn')                     ,
+    coachTabPractice: document.getElementById('coach-tab-practice')                     ,
+    coachTabSettings: document.getElementById('coach-tab-settings')                     ,
+    coachPanelPractice: document.getElementById('coach-panel-practice')               ,
+    coachPanelSettings: document.getElementById('coach-panel-settings')               ,
+    coachKeyBadge: document.getElementById('coach-key-badge')               ,
     openCloudSyncBtn: document.getElementById('open-cloud-sync-btn')                     ,
     closeCloudDrawerBtn: document.getElementById('close-cloud-drawer-btn')                     ,
     cloudSyncDrawer: document.getElementById('cloud-sync-drawer')               ,
@@ -1677,11 +1682,32 @@ function initApp()       {
     el.cloudSyncDrawer.hidden = true;
   }
 
+  function updateCoachKeyBadge()       {
+    const hasKey = Boolean(store.getGeminiKey());
+    el.coachKeyBadge.textContent = hasKey ? 'Key Saved' : 'No Key';
+    el.coachKeyBadge.className = `sync-badge ${hasKey ? 'live' : 'snapshot'}`;
+  }
+
+  function switchCoachTab(tab                         )       {
+    el.coachTabPractice.classList.toggle('active', tab === 'practice');
+    el.coachTabSettings.classList.toggle('active', tab === 'settings');
+    el.coachPanelPractice.classList.toggle('active', tab === 'practice');
+    el.coachPanelSettings.classList.toggle('active', tab === 'settings');
+  }
+
   function openAiDrawer(questionText = '', rubricText = '')       {
     closeAllDrawers();
-    if (questionText) el.coachQuestionInput.value = questionText;
+    if (questionText) {
+      el.coachQuestionInput.value = questionText;
+      el.coachAnswerInput.value = '';
+      el.coachOutput.hidden = true;
+      el.coachOutput.innerHTML = '';
+    }
     if (rubricText) el.coachRubricInput.value = rubricText;
     el.geminiKeyInput.value = store.getGeminiKey();
+    updateCoachKeyBadge();
+    const initialTab = questionText || store.getGeminiKey() ? 'practice' : 'settings';
+    switchCoachTab(initialTab);
     el.drawerOverlay.hidden = false;
     el.aiDrawer.hidden = false;
   }
@@ -2094,18 +2120,25 @@ function initApp()       {
     renderAll();
   });
 
+  el.coachTabPractice.addEventListener('click', () => switchCoachTab('practice'));
+  el.coachTabSettings.addEventListener('click', () => switchCoachTab('settings'));
+
   el.saveGeminiKeyBtn.addEventListener('click', () => {
     store.setGeminiKey(el.geminiKeyInput.value);
+    updateCoachKeyBadge();
     showToast('Gemini API key saved to browser localStorage.');
+    if (store.getGeminiKey()) switchCoachTab('practice');
   });
 
   el.clearGeminiKeyBtn.addEventListener('click', () => {
     store.setGeminiKey('');
     el.geminiKeyInput.value = '';
+    updateCoachKeyBadge();
     showToast('Gemini API key cleared.');
   });
 
   el.submitCoachBtn.addEventListener('click', async () => {
+    el.coachOutput.hidden = false;
     el.coachOutput.innerHTML = '<p class="muted-text">Evaluating answer with Gemini...</p>';
     const res = await evaluateAnswerWithGemini({
       apiKey: store.getGeminiKey(),

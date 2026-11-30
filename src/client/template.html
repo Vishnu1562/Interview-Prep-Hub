@@ -198,34 +198,47 @@
   <aside id="ai-coach-drawer" class="ai-drawer" hidden aria-label="AI Mock Interview Coach">
     <div class="drawer-header">
       <div>
-        <h3>Gemini AI Mock Coach</h3>
-        <p class="muted-text">Optional BYO key — stored locally in your browser only.</p>
+        <div class="row-actions">
+          <h3>Gemini AI Mock Coach</h3>
+          <span id="coach-key-badge" class="sync-badge snapshot">No Key</span>
+        </div>
+        <p class="muted-text">Auto-cascades from Gemini 3.8 Flash if busy.</p>
       </div>
       <button id="close-ai-drawer-btn" class="icon-pill-btn" type="button">Close</button>
     </div>
 
+    <div class="drawer-tabs" role="tablist">
+      <button id="coach-tab-practice" class="drawer-tab-btn active" data-coach-tab="practice" type="button">Practice</button>
+      <button id="coach-tab-settings" class="drawer-tab-btn" data-coach-tab="settings" type="button">API Key</button>
+    </div>
+
     <div class="drawer-body">
-      <div class="key-box">
-        <label for="gemini-key-input">Gemini API Key (Google AI Studio)</label>
-        <div class="row-actions">
-          <input id="gemini-key-input" type="password" class="text-input" placeholder="AIza...">
-          <button id="save-gemini-key-btn" class="primary-pill-btn" type="button">Save Key</button>
-          <button id="clear-gemini-key-btn" class="ghost-btn" type="button">Clear</button>
+      <section id="coach-panel-practice" class="drawer-panel active">
+        <div class="coach-box">
+          <label for="coach-question-input">Question Prompt</label>
+          <textarea id="coach-question-input" rows="3" class="textarea-input" placeholder="Pick 'Practice with AI Coach' on any card or type your own..."></textarea>
+          <input id="coach-rubric-input" type="hidden">
+
+          <label for="coach-answer-input">Your Spoken/Written Answer</label>
+          <textarea id="coach-answer-input" rows="7" class="textarea-input" placeholder="Explain your approach as you would in the interview..."></textarea>
+
+          <button id="submit-coach-btn" class="primary-pill-btn" type="button">Evaluate My Answer</button>
         </div>
-      </div>
 
-      <div class="coach-box">
-        <label for="coach-question-input">Question Prompt</label>
-        <textarea id="coach-question-input" rows="2" class="textarea-input" placeholder="Pick 'Practice with AI' on any question card or type your own..."></textarea>
-        <input id="coach-rubric-input" type="hidden">
+        <div id="coach-output" class="coach-output" hidden></div>
+      </section>
 
-        <label for="coach-answer-input">Your Spoken/Written Answer</label>
-        <textarea id="coach-answer-input" rows="6" class="textarea-input" placeholder="Explain your approach as you would in the interview..."></textarea>
-
-        <button id="submit-coach-btn" class="primary-pill-btn" type="button">Evaluate My Answer</button>
-      </div>
-
-      <div id="coach-output" class="coach-output"></div>
+      <section id="coach-panel-settings" class="drawer-panel">
+        <div class="key-box">
+          <label for="gemini-key-input">Gemini API Key (Google AI Studio)</label>
+          <p class="muted-text">Stored locally in your browser only — never sent to our servers.</p>
+          <input id="gemini-key-input" type="password" class="text-input" placeholder="AIza...">
+          <div class="row-actions">
+            <button id="save-gemini-key-btn" class="primary-pill-btn" type="button">Save Key</button>
+            <button id="clear-gemini-key-btn" class="ghost-btn" type="button">Clear</button>
+          </div>
+        </div>
+      </section>
     </div>
   </aside>
 

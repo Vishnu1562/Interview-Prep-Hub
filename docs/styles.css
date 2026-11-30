@@ -427,7 +427,38 @@ html, body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
 }
+
+.drawer-header h3 { margin: 0; font-size: 1.05rem; }
+
+.drawer-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px 16px 0;
+}
+
+.drawer-tab-btn {
+  background: var(--surface-2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.drawer-tab-btn.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.drawer-panel { display: none; flex-direction: column; gap: 14px; }
+.drawer-panel.active { display: flex; }
 
 .drawer-body {
   padding: 16px;
@@ -439,11 +470,17 @@ html, body {
 
 .key-box, .coach-box, .coach-output {
   background: var(--surface-2);
-  border-radius: 10px;
-  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+}
+
+.coach-box label, .key-box label {
+  font-size: 0.84rem;
+  font-weight: 700;
 }
 
 .muted-text { color: var(--muted); font-size: 0.85rem; margin: 0; }

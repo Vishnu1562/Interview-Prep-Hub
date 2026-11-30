@@ -93,7 +93,7 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 - **Final State**: Personal interview history preserved.
 
 ### [HF-009] Optional BYO-Key Gemini AI Mock Coach
-- **Preconditions**: User opens AI Mock Coach drawer and saves a personal Gemini API key in `localStorage`.
+- **Preconditions**: User opens AI Mock Coach drawer (`#ai-coach-drawer`), which separates **Practice** (`#coach-tab-practice`) and **API Key** (`#coach-tab-settings`) into two clean tabs and keeps `#coach-output` hidden when empty.
 - **Action**: User submits a typed answer for rubric grading or submits a JD to generate extra practice questions starting with `models/gemini-3.8-flash:generateContent`.
 - **Expected Result**: Calls Gemini `gemini-3.8-flash` endpoint with `x-goog-api-key` header (filtering out `thought` parts), parses structured feedback (score, strengths, gaps, follow-up) or JD questions (question, focusTag, seniorAnswer, juniorTrap, whatInterviewerTests), and renders safely escaped output. If `gemini-3.8-flash` returns `503`/`429`/`404`/empty content, dynamically queries `/v1beta/models` and cascades down active `flash` models for that request only, resetting back to `gemini-3.8-flash` on the next click.
 - **Final State**: Immediate, resilient AI coaching feedback without any backend server or manual model dropdown.
