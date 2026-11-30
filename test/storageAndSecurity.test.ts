@@ -144,4 +144,20 @@ describe('[HF-005, HF-008, NF-003, NF-005, EC-001, EC-002] Storage, Retros & Sec
     store2.deleteCustomQuestion(res.question.id);
     assert.strictEqual(store2.getCustomQuestions('power-platform').length, 0);
   });
+
+  it('persists GitHub Gist token and gistId safely in storage [HF-012]', () => {
+    const store = createStorageStore(new MemoryStorage()) as any;
+    assert.strictEqual(typeof store.getGistToken, 'function', 'getGistToken must exist');
+    assert.strictEqual(typeof store.setGistToken, 'function', 'setGistToken must exist');
+    assert.strictEqual(typeof store.getGistId, 'function', 'getGistId must exist');
+    assert.strictEqual(typeof store.setGistId, 'function', 'setGistId must exist');
+
+    store.setGistToken('  ghp_abc123  ');
+    store.setGistId('gist-xyz');
+    assert.strictEqual(store.getGistToken(), 'ghp_abc123');
+    assert.strictEqual(store.getGistId(), 'gist-xyz');
+
+    store.setGistToken('');
+    assert.strictEqual(store.getGistToken(), '');
+  });
 });

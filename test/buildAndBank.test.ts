@@ -79,6 +79,7 @@ describe('[HF-010, EC-004, REG-001] Curated Power Platform Bank & Static Build',
       const js = fs.readFileSync(result.jsPath, 'utf-8');
       assert.ok(js.includes('evaluateAnswerWithGemini'), 'app.js bundle must include Gemini client logic');
       assert.ok(js.includes('matchJobToQuestions'), 'app.js bundle must include JD matcher logic');
+      assert.ok(js.includes('saveBackupToGist'), 'app.js bundle must include GitHub Gist sync logic');
       assert.strictEqual(js.includes('import '), false, 'Bundled app.js must not contain raw ESM import statements for file:// resilience');
       execFileSync('node', ['--check', result.jsPath]);
 

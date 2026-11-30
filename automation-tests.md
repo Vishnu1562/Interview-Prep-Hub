@@ -110,6 +110,14 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 - **Expected Result**: Question is persisted to `customQuestions` in browser storage (`localStorage` + JSON export/import backup), appears immediately in Topic & Drill Arena with a `Custom` badge, supports mastery tracking/filtering/personal links, and can be removed cleanly without affecting curated questions.
 - **Final State**: Study bank grows organically from real interviews and AI-generated JD drills.
 
+### [HF-012] GitHub Gist Cloud Sync (Save & Auto-Find Load)
+- **Preconditions**: User enters their own GitHub Personal Access Token (with Gists read/write scope) into Cloud Sync settings (`localStorage` only).
+- **Action**:
+  1. User clicks `"Save to Cloud"`: discovers any existing secret Gist containing `interview-prep-hub-backup.json` (`GET /gists`) and updates it (`PATCH /gists/{id}`), or creates a new secret Gist (`public: false` via `POST /gists`) containing `exportBackupJson()`.
+  2. User opens another browser/device, enters their GitHub token, and clicks `"Load from Cloud"`: auto-discovers `interview-prep-hub-backup.json`, fetches full content (`GET /gists/{id}` if truncated), validates, and merges/restores via `importBackupJson()`.
+- **Expected Result**: User progress, bookmarks, Retro Vault, and custom questions sync privately via the user's own GitHub account without requiring any Gist ID copy-paste.
+- **Final State**: Multi-device personal sync preserved privately in the user's GitHub Gist.
+
 ---
 
 ## Negative Flows
@@ -144,6 +152,12 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 - **Expected Result**: Rejects non-`http(s)://` URLs with validation feedback; never renders unsafe `href`.
 - **Final State**: XSS-safe link handling.
 
+### [NF-006] Missing or Rejected GitHub Gist Token
+- **Preconditions**: Cloud Sync invoked with empty GitHub token, invalid token (`401`/`403`), or no backup Gist found on Load.
+- **Action**: User clicks `"Save to Cloud"` or `"Load from Cloud"`.
+- **Expected Result**: Empty token prompts inline without making a network request; `401`/`403` displays actionable permission guidance; missing Gist on Load displays clear friendly message without touching existing `localStorage`.
+- **Final State**: Safe recovery and zero local data loss.
+
 ---
 
 ## Edge Cases
@@ -177,6 +191,12 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 - **Action**: User presses `Escape` or clicks backdrop overlay; inspects mobile grid stacking.
 - **Expected Result**: Modal/drawer closes cleanly; mobile layout stacks cleanly without horizontal overflow.
 - **Final State**: Smooth desktop & mobile UX.
+
+### [EC-006] Truncated Gist Content & Stale Cached Gist ID Recovery
+- **Preconditions**: Cached `gistId` was deleted on GitHub (`404` on `PATCH`), or `GET /gists` returns `truncated: true`.
+- **Action**: Save/Load runs against GitHub Gist API.
+- **Expected Result**: `404` on cached `PATCH` clears stale ID, searches/creates a fresh secret Gist; `Load` fetches `GET /gists/{id}` when `truncated: true` so large backups never truncate.
+- **Final State**: Reliable sync even for large backups or deleted Gists.
 
 ---
 

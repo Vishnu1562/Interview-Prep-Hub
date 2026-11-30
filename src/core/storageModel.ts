@@ -21,6 +21,8 @@ const KEYS = {
   retros: 'iph_retros_v1',
   customQuestions: 'iph_custom_qns_v1',
   geminiKey: 'iph_gemini_key_v1',
+  gistToken: 'iph_gist_token_v1',
+  gistId: 'iph_gist_id_v1',
   theme: 'iph_theme_v1',
   bridgeUrl: 'iph_bridge_url_v1'
 };
@@ -306,6 +308,20 @@ export function createStorageStore(storage?: StorageLike) {
     else writeRaw(KEYS.geminiKey, trimmed);
   };
 
+  const getGistToken = (): string => readRaw(KEYS.gistToken) || '';
+  const setGistToken = (token: string): void => {
+    const trimmed = (token || '').trim();
+    if (!trimmed) removeRaw(KEYS.gistToken);
+    else writeRaw(KEYS.gistToken, trimmed);
+  };
+
+  const getGistId = (): string => readRaw(KEYS.gistId) || '';
+  const setGistId = (id: string): void => {
+    const trimmed = (id || '').trim();
+    if (!trimmed) removeRaw(KEYS.gistId);
+    else writeRaw(KEYS.gistId, trimmed);
+  };
+
   const getTheme = (): 'dark' | 'light' => (readRaw(KEYS.theme) === 'light' ? 'light' : 'dark');
   const setTheme = (theme: 'dark' | 'light'): void => writeRaw(KEYS.theme, theme);
 
@@ -329,6 +345,10 @@ export function createStorageStore(storage?: StorageLike) {
     importBackupJson,
     getGeminiKey,
     setGeminiKey,
+    getGistToken,
+    setGistToken,
+    getGistId,
+    setGistId,
     getTheme,
     setTheme,
     getBridgeUrl,

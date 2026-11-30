@@ -21,6 +21,10 @@ import {
   evaluateAnswerWithGemini,
   generateQuestionsWithGemini
 } from '../core/geminiClient.ts';
+import {
+  saveBackupToGist,
+  loadBackupFromGist
+} from '../core/gistSyncClient.ts';
 
 interface BootstrapPayload {
   jobBotBaseUrl: string;
@@ -90,6 +94,15 @@ function initApp(): void {
     importBackupInput: document.getElementById('import-backup-input') as HTMLInputElement,
     openAiCoachBtn: document.getElementById('open-ai-coach-btn') as HTMLButtonElement,
     closeAiDrawerBtn: document.getElementById('close-ai-drawer-btn') as HTMLButtonElement,
+    openCloudSyncBtn: document.getElementById('open-cloud-sync-btn') as HTMLButtonElement,
+    closeCloudDrawerBtn: document.getElementById('close-cloud-drawer-btn') as HTMLButtonElement,
+    cloudSyncDrawer: document.getElementById('cloud-sync-drawer') as HTMLElement,
+    gistTokenInput: document.getElementById('gist-token-input') as HTMLInputElement,
+    saveGistTokenBtn: document.getElementById('save-gist-token-btn') as HTMLButtonElement,
+    clearGistTokenBtn: document.getElementById('clear-gist-token-btn') as HTMLButtonElement,
+    gistSaveBtn: document.getElementById('gist-save-btn') as HTMLButtonElement,
+    gistLoadBtn: document.getElementById('gist-load-btn') as HTMLButtonElement,
+    cloudSyncStatus: document.getElementById('cloud-sync-status') as HTMLElement,
     drawerOverlay: document.getElementById('drawer-overlay') as HTMLElement,
     aiDrawer: document.getElementById('ai-coach-drawer') as HTMLElement,
     geminiKeyInput: document.getElementById('gemini-key-input') as HTMLInputElement,
@@ -485,7 +498,14 @@ function initApp(): void {
             .join('');
   }
 
+  function closeAllDrawers(): void {
+    el.drawerOverlay.hidden = true;
+    el.aiDrawer.hidden = true;
+    el.cloudSyncDrawer.hidden = true;
+  }
+
   function openAiDrawer(questionText = '', rubricText = ''): void {
+    closeAllDrawers();
     if (questionText) el.coachQuestionInput.value = questionText;
     if (rubricText) el.coachRubricInput.value = rubricText;
     el.geminiKeyInput.value = store.getGeminiKey();
@@ -493,9 +513,11 @@ function initApp(): void {
     el.aiDrawer.hidden = false;
   }
 
-  function closeAiDrawer(): void {
-    el.drawerOverlay.hidden = true;
-    el.aiDrawer.hidden = true;
+  function openCloudDrawer(): void {
+    closeAllDrawers();
+    el.gistTokenInput.value = store.getGistToken();
+    el.drawerOverlay.hidden = false;
+    el.cloudSyncDrawer.hidden = false;
   }
 
   function switchTab(tabId: string): void {
@@ -834,13 +856,67 @@ function initApp(): void {
   });
 
   el.openAiCoachBtn.addEventListener('click', () => openAiDrawer());
-  el.closeAiDrawerBtn.addEventListener('click', closeAiDrawer);
-  el.drawerOverlay.addEventListener('click', closeAiDrawer);
+  el.closeAiDrawerBtn.addEventListener('click', closeAllDrawers);
+  el.openCloudSyncBtn.addEventListener('click', openCloudDrawer);
+  el.closeCloudDrawerBtn.addEventListener('click', closeAllDrawers);
+  el.drawerOverlay.addEventListener('click', closeAllDrawers);
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !el.aiDrawer.hidden) {
-      closeAiDrawer();
+    if (e.key === 'Escape' && (!el.aiDrawer.hidden || !el.cloudSyncDrawer.hidden)) {
+      closeAllDrawers();
     }
+  });
+
+  el.saveGistTokenBtn.addEventListener('click', () => {
+    store.setGistToken(el.gistTokenInput.value);
+    el.cloudSyncStatus.textContent = 'GitHub token saved locally in this browser.';
+    showToast('GitHub Gist token saved.');
+  });
+
+  el.clearGistTokenBtn.addEventListener('click', () => {
+    store.setGistToken('');
+    store.setGistId('');
+    el.gistTokenInput.value = '';
+    el.cloudSyncStatus.textContent = 'GitHub token cleared.';
+    showToast('GitHub Gist token cleared.');
+  });
+
+  el.gistSaveBtn.addEventListener('click', async () => {
+    const token = (el.gistTokenInput.value || store.getGistToken()).trim();
+    if (token) store.setGistToken(token);
+    el.cloudSyncStatus.innerHTML = '<span class="muted-text">Saving backup to your private GitHub Gist...</span>';
+    const res = await saveBackupToGist({
+      token,
+      backupJson: store.exportBackupJson(),
+      cachedGistId: store.getGistId()
+    });
+    if (!res.ok) {
+      el.cloudSyncStatus.innerHTML = `<span style="color:var(--danger);">${escapeHtml(res.error || 'Cloud save failed.')}</span>`;
+      return;
+    }
+    if (res.gistId) store.setGistId(res.gistId);
+    el.cloudSyncStatus.innerHTML = `<span style="color:var(--good);">${res.created ? 'Created private Gist backup' : 'Updated private Gist backup'} successfully!</span>`;
+    showToast('Saved progress to your GitHub Gist.');
+  });
+
+  el.gistLoadBtn.addEventListener('click', async () => {
+    const token = (el.gistTokenInput.value || store.getGistToken()).trim();
+    if (token) store.setGistToken(token);
+    el.cloudSyncStatus.innerHTML = '<span class="muted-text">Looking up your private GitHub Gist backup...</span>';
+    const res = await loadBackupFromGist({ token });
+    if (!res.ok || !res.backupJson) {
+      el.cloudSyncStatus.innerHTML = `<span style="color:var(--danger);">${escapeHtml(res.error || 'Cloud load failed.')}</span>`;
+      return;
+    }
+    const imported = store.importBackupJson(res.backupJson);
+    if (!imported.ok) {
+      el.cloudSyncStatus.innerHTML = `<span style="color:var(--danger);">${escapeHtml(imported.error || 'Invalid cloud backup.')}</span>`;
+      return;
+    }
+    if (res.gistId) store.setGistId(res.gistId);
+    el.cloudSyncStatus.innerHTML = `<span style="color:var(--good);">Loaded backup (${imported.importedRetros ?? 0} retros) from GitHub Gist!</span>`;
+    showToast('Loaded progress from your GitHub Gist.');
+    renderAll();
   });
 
   el.saveGeminiKeyBtn.addEventListener('click', () => {

@@ -16,6 +16,7 @@ const BUNDLE_ORDER = [
   'src/core/storageModel.ts',
   'src/core/bridgeLoader.ts',
   'src/core/geminiClient.ts',
+  'src/core/gistSyncClient.ts',
   'src/client/app.ts'
 ];
 

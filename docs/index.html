@@ -27,6 +27,7 @@
       <div class="nav-actions">
         <label class="sr-only" for="profile-select">Select Profile</label>
         <select id="profile-select" class="nav-select"></select>
+        <button id="open-cloud-sync-btn" class="ghost-btn" type="button">Cloud Sync</button>
         <button id="open-ai-coach-btn" class="primary-pill-btn" type="button">AI Coach</button>
         <button id="theme-toggle" class="icon-pill-btn theme-icon-btn" type="button" title="Toggle Dark/Light Theme" aria-label="Toggle Dark/Light Theme">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -225,6 +226,43 @@
       </div>
 
       <div id="coach-output" class="coach-output"></div>
+    </div>
+  </aside>
+
+  <!-- Personal GitHub Gist Cloud Sync Drawer -->
+  <aside id="cloud-sync-drawer" class="ai-drawer" hidden aria-label="GitHub Gist Cloud Sync">
+    <div class="drawer-header">
+      <div>
+        <h3>Personal Cloud Sync (GitHub Gist)</h3>
+        <p class="muted-text">Sync progress, retros &amp; custom questions across devices using your own GitHub account.</p>
+      </div>
+      <button id="close-cloud-drawer-btn" class="icon-pill-btn" type="button">Close</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="key-box">
+        <strong>How to set up (1 minute, 100% private)</strong>
+        <p class="muted-text">1. On GitHub → Settings → Developer settings → Personal access tokens (Tokens classic or Fine-grained with <strong>Gists</strong> read &amp; write only).</p>
+        <p class="muted-text">2. Paste your token below (stored in this browser only).</p>
+        <p class="muted-text">3. Click <strong>Save to Cloud</strong> on this device, then paste the same token on another phone/laptop and click <strong>Load from Cloud</strong>.</p>
+      </div>
+
+      <div class="key-box">
+        <label for="gist-token-input">Your GitHub Gist Token</label>
+        <div class="row-actions">
+          <input id="gist-token-input" type="password" class="text-input" placeholder="ghp_... or github_pat_...">
+          <button id="save-gist-token-btn" class="primary-pill-btn" type="button">Save Token</button>
+          <button id="clear-gist-token-btn" class="ghost-btn" type="button">Clear</button>
+        </div>
+      </div>
+
+      <div class="coach-box">
+        <div class="row-actions">
+          <button id="gist-save-btn" class="primary-pill-btn" type="button" style="flex:1;">Save to Cloud</button>
+          <button id="gist-load-btn" class="accent-btn" type="button" style="flex:1;">Load from Cloud</button>
+        </div>
+        <div id="cloud-sync-status" class="muted-text" style="margin-top:6px;">Ready.</div>
+      </div>
     </div>
   </aside>
 

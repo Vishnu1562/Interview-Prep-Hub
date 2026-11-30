@@ -352,6 +352,8 @@ const KEYS = {
   retros: 'iph_retros_v1',
   customQuestions: 'iph_custom_qns_v1',
   geminiKey: 'iph_gemini_key_v1',
+  gistToken: 'iph_gist_token_v1',
+  gistId: 'iph_gist_id_v1',
   theme: 'iph_theme_v1',
   bridgeUrl: 'iph_bridge_url_v1'
 };
@@ -627,6 +629,20 @@ function createStorageStore(storage              ) {
     else writeRaw(KEYS.geminiKey, trimmed);
   };
 
+  const getGistToken = ()         => readRaw(KEYS.gistToken) || '';
+  const setGistToken = (token        )       => {
+    const trimmed = (token || '').trim();
+    if (!trimmed) removeRaw(KEYS.gistToken);
+    else writeRaw(KEYS.gistToken, trimmed);
+  };
+
+  const getGistId = ()         => readRaw(KEYS.gistId) || '';
+  const setGistId = (id        )       => {
+    const trimmed = (id || '').trim();
+    if (!trimmed) removeRaw(KEYS.gistId);
+    else writeRaw(KEYS.gistId, trimmed);
+  };
+
   const getTheme = ()                   => (readRaw(KEYS.theme) === 'light' ? 'light' : 'dark');
   const setTheme = (theme                  )       => writeRaw(KEYS.theme, theme);
 
@@ -650,6 +666,10 @@ function createStorageStore(storage              ) {
     importBackupJson,
     getGeminiKey,
     setGeminiKey,
+    getGistToken,
+    setGistToken,
+    getGistId,
+    setGistId,
     getTheme,
     setTheme,
     getBridgeUrl,
@@ -867,6 +887,190 @@ async function generateQuestionsWithGemini(params
   };
 }
 
+// --- src/core/gistSyncClient.ts ---
+const GIST_BACKUP_FILENAME = 'interview-prep-hub-backup.json';
+
+const GITHUB_GISTS_API = 'https://api.github.com/gists';
+
+                           
+                    
+                   
+                      
+ 
+
+                      
+             
+                                          
+ 
+
+function buildGithubHeaders(token        )                         {
+  return {
+    Accept: 'application/vnd.github+json',
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json'
+  };
+}
+
+function formatGithubError(status        )         {
+  if (status === 401 || status === 403) {
+    return `GitHub rejected the token (HTTP ${status}). Verify your token has Gists read & write access.`;
+  }
+  return `GitHub Gist API returned HTTP ${status}.`;
+}
+
+async function findBackupGist(
+  token        ,
+  fetchFn              
+)                                                              {
+  const res = await fetchFn(`${GITHUB_GISTS_API}?per_page=100`, {
+    method: 'GET',
+    headers: buildGithubHeaders(token)
+  });
+
+  if (!res.ok) {
+    return { ok: false, error: formatGithubError(res.status) };
+  }
+
+  const gists = (await res.json())                ;
+  const found = Array.isArray(gists)
+    ? gists.find((g) => Boolean(g?.files?.[GIST_BACKUP_FILENAME]))
+    : undefined;
+  return { ok: true, gist: found };
+}
+
+async function patchGist(
+  token        ,
+  gistId        ,
+  backupJson        ,
+  fetchFn              
+)                                                                            {
+  const res = await fetchFn(`${GITHUB_GISTS_API}/${encodeURIComponent(gistId)}`, {
+    method: 'PATCH',
+    headers: buildGithubHeaders(token),
+    body: JSON.stringify({
+      description: 'Interview Prep Hub — Personal Study & Retro Backup',
+      files: {
+        [GIST_BACKUP_FILENAME]: { content: backupJson }
+      }
+    })
+  });
+
+  if (!res.ok) {
+    return { ok: false, status: res.status, error: formatGithubError(res.status) };
+  }
+  const updated = (await res.json())                   ;
+  return { ok: true, status: res.status, gistId: updated.id || gistId };
+}
+
+/**
+ * Saves backup JSON into an auto-discovered (or newly created) secret GitHub Gist.
+ */
+async function saveBackupToGist(params   
+                
+                     
+                        
+                           
+ )                                                                               {
+  const token = (params.token || '').trim();
+  if (!token) {
+    return { ok: false, error: 'Please paste your GitHub Gist token first.' };
+  }
+
+  const fetchFn = params.fetchImpl || fetch;
+
+  try {
+    if (params.cachedGistId?.trim()) {
+      const patched = await patchGist(token, params.cachedGistId.trim(), params.backupJson, fetchFn);
+      if (patched.ok) {
+        return { ok: true, gistId: patched.gistId, created: false };
+      }
+      if (patched.status !== 404) {
+        return { ok: false, error: patched.error };
+      }
+    }
+
+    const search = await findBackupGist(token, fetchFn);
+    if (!search.ok) return { ok: false, error: search.error };
+
+    if (search.gist?.id) {
+      const patched = await patchGist(token, search.gist.id, params.backupJson, fetchFn);
+      if (!patched.ok) return { ok: false, error: patched.error };
+      return { ok: true, gistId: patched.gistId, created: false };
+    }
+
+    const createRes = await fetchFn(GITHUB_GISTS_API, {
+      method: 'POST',
+      headers: buildGithubHeaders(token),
+      body: JSON.stringify({
+        description: 'Interview Prep Hub — Personal Study & Retro Backup',
+        public: false,
+        files: {
+          [GIST_BACKUP_FILENAME]: { content: params.backupJson }
+        }
+      })
+    });
+
+    if (!createRes.ok) {
+      return { ok: false, error: formatGithubError(createRes.status) };
+    }
+
+    const created = (await createRes.json())                   ;
+    return { ok: true, gistId: created.id, created: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? `Cloud sync failed: ${err.message}` : 'Cloud sync failed.'
+    };
+  }
+}
+
+/**
+ * Finds and loads the personal backup JSON from the user's GitHub Gist account.
+ */
+async function loadBackupFromGist(params   
+                
+                           
+ )                                                                                 {
+  const token = (params.token || '').trim();
+  if (!token) {
+    return { ok: false, error: 'Please paste your GitHub Gist token first.' };
+  }
+
+  const fetchFn = params.fetchImpl || fetch;
+
+  try {
+    const search = await findBackupGist(token, fetchFn);
+    if (!search.ok) return { ok: false, error: search.error };
+    if (!search.gist?.id) {
+      return { ok: false, error: 'No cloud backup Gist found yet. Click "Save to Cloud" on your primary device first.' };
+    }
+
+    let file = search.gist.files?.[GIST_BACKUP_FILENAME];
+    if (!file?.content || file.truncated) {
+      const fullRes = await fetchFn(`${GITHUB_GISTS_API}/${encodeURIComponent(search.gist.id)}`, {
+        method: 'GET',
+        headers: buildGithubHeaders(token)
+      });
+      if (!fullRes.ok) {
+        return { ok: false, error: formatGithubError(fullRes.status) };
+      }
+      const fullGist = (await fullRes.json())              ;
+      file = fullGist.files?.[GIST_BACKUP_FILENAME];
+    }
+
+    if (!file?.content) {
+      return { ok: false, error: 'Backup Gist was found, but its file content is empty.' };
+    }
+
+    return { ok: true, gistId: search.gist.id, backupJson: file.content };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? `Cloud load failed: ${err.message}` : 'Cloud load failed.'
+    };
+  }
+}
+
 // --- src/client/app.ts ---
 const THEME_KEY = 'interview_prep_hub_theme';
 
@@ -929,6 +1133,15 @@ function initApp()       {
     importBackupInput: document.getElementById('import-backup-input')                    ,
     openAiCoachBtn: document.getElementById('open-ai-coach-btn')                     ,
     closeAiDrawerBtn: document.getElementById('close-ai-drawer-btn')                     ,
+    openCloudSyncBtn: document.getElementById('open-cloud-sync-btn')                     ,
+    closeCloudDrawerBtn: document.getElementById('close-cloud-drawer-btn')                     ,
+    cloudSyncDrawer: document.getElementById('cloud-sync-drawer')               ,
+    gistTokenInput: document.getElementById('gist-token-input')                    ,
+    saveGistTokenBtn: document.getElementById('save-gist-token-btn')                     ,
+    clearGistTokenBtn: document.getElementById('clear-gist-token-btn')                     ,
+    gistSaveBtn: document.getElementById('gist-save-btn')                     ,
+    gistLoadBtn: document.getElementById('gist-load-btn')                     ,
+    cloudSyncStatus: document.getElementById('cloud-sync-status')               ,
     drawerOverlay: document.getElementById('drawer-overlay')               ,
     aiDrawer: document.getElementById('ai-coach-drawer')               ,
     geminiKeyInput: document.getElementById('gemini-key-input')                    ,
@@ -1324,7 +1537,14 @@ function initApp()       {
             .join('');
   }
 
+  function closeAllDrawers()       {
+    el.drawerOverlay.hidden = true;
+    el.aiDrawer.hidden = true;
+    el.cloudSyncDrawer.hidden = true;
+  }
+
   function openAiDrawer(questionText = '', rubricText = '')       {
+    closeAllDrawers();
     if (questionText) el.coachQuestionInput.value = questionText;
     if (rubricText) el.coachRubricInput.value = rubricText;
     el.geminiKeyInput.value = store.getGeminiKey();
@@ -1332,9 +1552,11 @@ function initApp()       {
     el.aiDrawer.hidden = false;
   }
 
-  function closeAiDrawer()       {
-    el.drawerOverlay.hidden = true;
-    el.aiDrawer.hidden = true;
+  function openCloudDrawer()       {
+    closeAllDrawers();
+    el.gistTokenInput.value = store.getGistToken();
+    el.drawerOverlay.hidden = false;
+    el.cloudSyncDrawer.hidden = false;
   }
 
   function switchTab(tabId        )       {
@@ -1673,13 +1895,67 @@ function initApp()       {
   });
 
   el.openAiCoachBtn.addEventListener('click', () => openAiDrawer());
-  el.closeAiDrawerBtn.addEventListener('click', closeAiDrawer);
-  el.drawerOverlay.addEventListener('click', closeAiDrawer);
+  el.closeAiDrawerBtn.addEventListener('click', closeAllDrawers);
+  el.openCloudSyncBtn.addEventListener('click', openCloudDrawer);
+  el.closeCloudDrawerBtn.addEventListener('click', closeAllDrawers);
+  el.drawerOverlay.addEventListener('click', closeAllDrawers);
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !el.aiDrawer.hidden) {
-      closeAiDrawer();
+    if (e.key === 'Escape' && (!el.aiDrawer.hidden || !el.cloudSyncDrawer.hidden)) {
+      closeAllDrawers();
     }
+  });
+
+  el.saveGistTokenBtn.addEventListener('click', () => {
+    store.setGistToken(el.gistTokenInput.value);
+    el.cloudSyncStatus.textContent = 'GitHub token saved locally in this browser.';
+    showToast('GitHub Gist token saved.');
+  });
+
+  el.clearGistTokenBtn.addEventListener('click', () => {
+    store.setGistToken('');
+    store.setGistId('');
+    el.gistTokenInput.value = '';
+    el.cloudSyncStatus.textContent = 'GitHub token cleared.';
+    showToast('GitHub Gist token cleared.');
+  });
+
+  el.gistSaveBtn.addEventListener('click', async () => {
+    const token = (el.gistTokenInput.value || store.getGistToken()).trim();
+    if (token) store.setGistToken(token);
+    el.cloudSyncStatus.innerHTML = '<span class="muted-text">Saving backup to your private GitHub Gist...</span>';
+    const res = await saveBackupToGist({
+      token,
+      backupJson: store.exportBackupJson(),
+      cachedGistId: store.getGistId()
+    });
+    if (!res.ok) {
+      el.cloudSyncStatus.innerHTML = `<span style="color:var(--danger);">${escapeHtml(res.error || 'Cloud save failed.')}</span>`;
+      return;
+    }
+    if (res.gistId) store.setGistId(res.gistId);
+    el.cloudSyncStatus.innerHTML = `<span style="color:var(--good);">${res.created ? 'Created private Gist backup' : 'Updated private Gist backup'} successfully!</span>`;
+    showToast('Saved progress to your GitHub Gist.');
+  });
+
+  el.gistLoadBtn.addEventListener('click', async () => {
+    const token = (el.gistTokenInput.value || store.getGistToken()).trim();
+    if (token) store.setGistToken(token);
+    el.cloudSyncStatus.innerHTML = '<span class="muted-text">Looking up your private GitHub Gist backup...</span>';
+    const res = await loadBackupFromGist({ token });
+    if (!res.ok || !res.backupJson) {
+      el.cloudSyncStatus.innerHTML = `<span style="color:var(--danger);">${escapeHtml(res.error || 'Cloud load failed.')}</span>`;
+      return;
+    }
+    const imported = store.importBackupJson(res.backupJson);
+    if (!imported.ok) {
+      el.cloudSyncStatus.innerHTML = `<span style="color:var(--danger);">${escapeHtml(imported.error || 'Invalid cloud backup.')}</span>`;
+      return;
+    }
+    if (res.gistId) store.setGistId(res.gistId);
+    el.cloudSyncStatus.innerHTML = `<span style="color:var(--good);">Loaded backup (${imported.importedRetros ?? 0} retros) from GitHub Gist!</span>`;
+    showToast('Loaded progress from your GitHub Gist.');
+    renderAll();
   });
 
   el.saveGeminiKeyBtn.addEventListener('click', () => {
