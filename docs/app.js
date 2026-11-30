@@ -350,6 +350,7 @@ const KEYS = {
   mastery: 'iph_mastery_v1',
   bookmarks: 'iph_bookmarks_v1',
   retros: 'iph_retros_v1',
+  customQuestions: 'iph_custom_qns_v1',
   geminiKey: 'iph_gemini_key_v1',
   theme: 'iph_theme_v1',
   bridgeUrl: 'iph_bridge_url_v1'
@@ -491,13 +492,71 @@ function createStorageStore(storage              ) {
     writeRaw(KEYS.retros, JSON.stringify(filtered));
   };
 
+  const getCustomQuestions = (profileId         )                 => {
+    const all = readJson                (KEYS.customQuestions, []);
+    return profileId ? all.filter((q) => q.profileId === profileId) : all;
+  };
+
+  const addCustomQuestion = (input   
+                      
+                  
+                   
+                                 
+                            
+                     
+                          
+                        
+                         
+   )                                                           => {
+    const questionText = (input.question || '').trim();
+    const title = (input.title || questionText.slice(0, 72)).trim();
+    if (!questionText || !title) {
+      return { ok: false, error: 'Question text is required.' };
+    }
+
+    const tags = Array.isArray(input.tags) && input.tags.length > 0 ? input.tags : ['[Power Apps Developer]'];
+    const item               = {
+      id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      profileId: input.profileId || 'power-platform',
+      title,
+      tags,
+      difficulty: input.difficulty === 'mid' ? 'mid' : 'senior',
+      format: input.format || 'concept',
+      frequency: 'high',
+      question: questionText,
+      seniorAnswer: (input.seniorAnswer || 'Add your senior-level answer notes or practice with AI Coach.').trim(),
+      juniorTrap: (input.juniorTrap || 'Avoid surface-level answers without trade-offs, security, or limits.').trim(),
+      resources: [],
+      isCustom: true,
+      sourceLabel: (input.sourceLabel || 'Custom').trim()
+    };
+
+    const all = getCustomQuestions();
+    const duplicate = all.find(
+      (q) => q.profileId === item.profileId && q.question.toLowerCase() === item.question.toLowerCase()
+    );
+    if (duplicate) {
+      return { ok: false, error: 'This question is already in your Study Bank.' };
+    }
+
+    all.unshift(item);
+    writeRaw(KEYS.customQuestions, JSON.stringify(all));
+    return { ok: true, question: item };
+  };
+
+  const deleteCustomQuestion = (id        )       => {
+    const filtered = getCustomQuestions().filter((q) => q.id !== id);
+    writeRaw(KEYS.customQuestions, JSON.stringify(filtered));
+  };
+
   const exportBackupJson = ()         => {
     const payload                = {
       version: 1,
       exportedAt: new Date().toISOString(),
       mastery: getMasteryMap(),
       bookmarks: getAllBookmarks(),
-      retros: getRetros()
+      retros: getRetros(),
+      customQuestions: getCustomQuestions()
     };
     return JSON.stringify(payload, null, 2);
   };
@@ -552,6 +611,12 @@ function createStorageStore(storage              ) {
     if (obj.bookmarks) {
       writeRaw(KEYS.bookmarks, JSON.stringify(obj.bookmarks));
     }
+    if (Array.isArray(obj.customQuestions)) {
+      const validCustom = obj.customQuestions.filter(
+        (q) => q && typeof q.id === 'string' && typeof q.question === 'string' && q.question.trim().length > 0
+      );
+      writeRaw(KEYS.customQuestions, JSON.stringify(validCustom));
+    }
     return { ok: true, importedRetros: obj.retros.length };
   };
 
@@ -578,6 +643,9 @@ function createStorageStore(storage              ) {
     getRetros,
     addRetro,
     deleteRetro,
+    getCustomQuestions,
+    addCustomQuestion,
+    deleteCustomQuestion,
     exportBackupJson,
     importBackupJson,
     getGeminiKey,
@@ -659,7 +727,7 @@ async function loadBridgeData(options
 }
 
 // --- src/core/geminiClient.ts ---
-const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_MODEL = 'gemini-3.8-flash';
 const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 function extractJsonText(raw        )         {
@@ -694,9 +762,16 @@ async function callGeminiJson   (
     });
 
     if (!response.ok) {
+      let detail = '';
+      try {
+        const errPayload = (await response.json())                                    ;
+        detail = errPayload?.error?.message ? ` — ${errPayload.error.message}` : '';
+      } catch {
+        // Ignore non-JSON error body
+      }
       return {
         ok: false,
-        error: `Gemini API returned HTTP ${response.status}. Check your API key or quota.`
+        error: `Gemini API returned HTTP ${response.status}${detail}`
       };
     }
 
@@ -768,7 +843,7 @@ async function generateQuestionsWithGemini(params
     `Role: ${params.jobTitle}`,
     `Job Description: ${params.jobDescription.slice(0, 3500)}`,
     'Generate 4 realistic mid-to-senior (3-8 yrs) interview questions tailored to this JD.',
-    'Return ONLY JSON with shape: { "questions": [{ "question": string, "focusTag": string, "whatInterviewerTests": string }] }.'
+    'Return ONLY JSON with shape: { "questions": [{ "question": string, "focusTag": string, "whatInterviewerTests": string, "seniorAnswer": string, "juniorTrap": string }] }.'
   ].join('\n\n');
 
   const res = await callGeminiJson                                          (
@@ -780,7 +855,15 @@ async function generateQuestionsWithGemini(params
 
   return {
     ok: true,
-    questions: Array.isArray(res.data.questions) ? res.data.questions : []
+    questions: Array.isArray(res.data.questions)
+      ? res.data.questions.map((q) => ({
+          question: String(q.question || ''),
+          focusTag: String(q.focusTag || '[Power Platform]'),
+          whatInterviewerTests: String(q.whatInterviewerTests || ''),
+          seniorAnswer: String(q.seniorAnswer || q.whatInterviewerTests || ''),
+          juniorTrap: String(q.juniorTrap || 'Giving a surface-level answer without trade-offs or security checks.')
+        }))
+      : []
   };
 }
 
@@ -801,6 +884,7 @@ function initApp()       {
   let weakSpotMode = false;
   const revealedIds = new Set        ();
   const followUpProgress = new Map                ();
+  let lastAiQuestions                            = [];
 
   const el = {
     syncBadge: document.getElementById('sync-badge')               ,
@@ -871,7 +955,9 @@ function initApp()       {
   }
 
   function activeBank()                 {
-    return bootstrap.banks[activeProfileId] || [];
+    const curated = bootstrap.banks[activeProfileId] || [];
+    const custom = store.getCustomQuestions(activeProfileId);
+    return [...custom, ...curated];
   }
 
   function activeJobs()                  {
@@ -894,7 +980,7 @@ function initApp()       {
   function renderProfileControls()       {
     el.profileSelect.innerHTML = profiles
       .map((p) => {
-        const hasBank = (bootstrap.banks[p.id] || []).length > 0;
+        const hasBank = (bootstrap.banks[p.id]?.length || 0) + store.getCustomQuestions(p.id).length > 0;
         const suffix = hasBank ? '' : ' (Coming Soon)';
         return `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}${suffix}</option>`;
       })
@@ -1062,6 +1148,7 @@ function initApp()       {
                   <span class="meta-pill">${escapeHtml(q.difficulty === 'senior' ? 'Senior 5–8y' : 'Mid 3–5y')}</span>
                   <span class="meta-pill">${escapeHtml(q.format)}</span>
                   ${q.frequency === 'high' ? '<span class="meta-pill high">Most Asked</span>' : ''}
+                  ${q.isCustom ? `<span class="meta-pill free">${escapeHtml(q.sourceLabel || 'Custom')}</span>` : ''}
                 </div>
                 <h3 class="question-title">${escapeHtml(q.title)}</h3>
               </div>
@@ -1084,6 +1171,11 @@ function initApp()       {
                 ${isOpen ? 'Hide Answer & Resources' : 'Reveal Senior Answer & Free Links'}
               </button>
               <button class="ghost-btn ai-practice-btn" data-qid="${escapeHtml(q.id)}" type="button">Practice with AI Coach</button>
+              ${
+                q.isCustom
+                  ? `<button class="ghost-btn delete-custom-btn" data-qid="${escapeHtml(q.id)}" type="button">Delete Custom</button>`
+                  : ''
+              }
             </div>
 
             ${
@@ -1220,7 +1312,10 @@ function initApp()       {
                       ${r.tags.map((t) => `<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}
                     </div>
                   </div>
-                  <button class="ghost-btn delete-retro-btn" data-retroid="${escapeHtml(r.id)}" type="button">Delete</button>
+                  <div class="row-actions">
+                    <button class="accent-btn promote-retro-btn" data-retroid="${escapeHtml(r.id)}" type="button">Add to Study Bank</button>
+                    <button class="ghost-btn delete-retro-btn" data-retroid="${escapeHtml(r.id)}" type="button">Delete</button>
+                  </div>
                 </div>
                 <p style="margin:6px 0;">${escapeHtml(r.question)}</p>
                 ${r.notes ? `<p class="muted-text">${escapeHtml(r.notes)}</p>` : ''}
@@ -1388,6 +1483,15 @@ function initApp()       {
     if (aiBtn) {
       const q = activeBank().find((item) => item.id === aiBtn.dataset.qid);
       if (q) openAiDrawer(q.question, q.seniorAnswer);
+      return;
+    }
+
+    const delCustomBtn = node.closest             ('.delete-custom-btn');
+    if (delCustomBtn) {
+      store.deleteCustomQuestion(delCustomBtn.dataset.qid );
+      showToast('Removed custom question.');
+      renderKpisAndMeters();
+      renderArena();
     }
   });
 
@@ -1439,20 +1543,52 @@ function initApp()       {
       el.jdMatchResults.innerHTML = `<p class="muted-text" style="color:var(--danger);">${escapeHtml(res.error || 'Failed')}</p>`;
       return;
     }
+    lastAiQuestions = res.questions || [];
     el.jdMatchResults.innerHTML = `
       <h3>AI-Generated JD Practice Questions</h3>
       <div class="cards-stack">
-        ${(res.questions || [])
+        ${lastAiQuestions
           .map(
-            (q) => `
+            (q, idx) => `
             <div class="job-mini-card">
               <span class="tag-pill">${escapeHtml(q.focusTag)}</span>
               <p style="margin:6px 0;"><strong>${escapeHtml(q.question)}</strong></p>
               <p class="muted-text">Tests: ${escapeHtml(q.whatInterviewerTests)}</p>
+              ${q.seniorAnswer ? `<p class="muted-text" style="margin-top:6px;"><strong>Senior Angle:</strong> ${escapeHtml(q.seniorAnswer)}</p>` : ''}
+              <div class="row-actions" style="margin-top:8px;">
+                <button class="accent-btn promote-ai-btn" data-ai-idx="${idx}" type="button">Add to Study Bank</button>
+              </div>
             </div>`
           )
           .join('')}
       </div>`;
+  });
+
+  el.jdMatchResults.addEventListener('click', (e) => {
+    const btn = (e.target               ).closest             ('.promote-ai-btn');
+    if (!btn) return;
+    const item = lastAiQuestions[Number(btn.dataset.aiIdx)];
+    if (!item) return;
+    const res = store.addCustomQuestion({
+      profileId: activeProfileId,
+      title: item.question.slice(0, 72),
+      tags: item.focusTag ? [item.focusTag] : [activeProfile().defaultTag || '[Power Apps Developer]'],
+      difficulty: 'senior',
+      format: 'concept',
+      question: item.question,
+      seniorAnswer: item.seniorAnswer || item.whatInterviewerTests,
+      juniorTrap: item.juniorTrap,
+      sourceLabel: 'AI Generated'
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Could not add question.');
+      return;
+    }
+    btn.textContent = 'Added to Study Bank ✓';
+    btn.setAttribute('disabled', 'true');
+    showToast('Added AI question to Topic & Drill Arena.');
+    renderKpisAndMeters();
+    renderArena();
   });
 
   el.retroForm.addEventListener('submit', (e) => {
@@ -1482,7 +1618,32 @@ function initApp()       {
   el.retroSearch.addEventListener('input', () => renderRetros());
 
   el.retroList.addEventListener('click', (e) => {
-    const btn = (e.target               ).closest             ('.delete-retro-btn');
+    const target = e.target               ;
+    const promoteBtn = target.closest             ('.promote-retro-btn');
+    if (promoteBtn) {
+      const retro = store.getRetros().find((r) => r.id === promoteBtn.dataset.retroid);
+      if (!retro) return;
+      const res = store.addCustomQuestion({
+        profileId: activeProfileId,
+        title: `${retro.company} (${retro.round})`,
+        tags: retro.tags.length > 0 ? retro.tags : [activeProfile().defaultTag || '[Power Apps Developer]'],
+        difficulty: retro.difficulty,
+        format: 'concept',
+        question: retro.question,
+        seniorAnswer: retro.notes || 'Review your notes or practice this round question with AI Coach.',
+        sourceLabel: 'From Retro'
+      });
+      if (!res.ok) {
+        showToast(res.error || 'Could not add to Study Bank.');
+        return;
+      }
+      showToast('Added Retro question to Topic & Drill Arena!');
+      renderKpisAndMeters();
+      renderArena();
+      return;
+    }
+
+    const btn = target.closest             ('.delete-retro-btn');
     if (!btn) return;
     store.deleteRetro(btn.dataset.retroid );
     renderRetros();

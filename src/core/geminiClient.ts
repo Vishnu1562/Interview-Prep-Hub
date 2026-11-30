@@ -1,6 +1,6 @@
 import type { GeminiEvaluation, GeminiGeneratedQuestion } from './types.ts';
 
-const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_MODEL = 'gemini-3.8-flash';
 const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 function extractJsonText(raw: string): string {
@@ -35,9 +35,16 @@ async function callGeminiJson<T>(
     });
 
     if (!response.ok) {
+      let detail = '';
+      try {
+        const errPayload = (await response.json()) as { error?: { message?: string } };
+        detail = errPayload?.error?.message ? ` — ${errPayload.error.message}` : '';
+      } catch {
+        // Ignore non-JSON error body
+      }
       return {
         ok: false,
-        error: `Gemini API returned HTTP ${response.status}. Check your API key or quota.`
+        error: `Gemini API returned HTTP ${response.status}${detail}`
       };
     }
 
@@ -111,7 +118,7 @@ export async function generateQuestionsWithGemini(params: {
     `Role: ${params.jobTitle}`,
     `Job Description: ${params.jobDescription.slice(0, 3500)}`,
     'Generate 4 realistic mid-to-senior (3-8 yrs) interview questions tailored to this JD.',
-    'Return ONLY JSON with shape: { "questions": [{ "question": string, "focusTag": string, "whatInterviewerTests": string }] }.'
+    'Return ONLY JSON with shape: { "questions": [{ "question": string, "focusTag": string, "whatInterviewerTests": string, "seniorAnswer": string, "juniorTrap": string }] }.'
   ].join('\n\n');
 
   const res = await callGeminiJson<{ questions: GeminiGeneratedQuestion[] }>(
@@ -123,6 +130,14 @@ export async function generateQuestionsWithGemini(params: {
 
   return {
     ok: true,
-    questions: Array.isArray(res.data.questions) ? res.data.questions : []
+    questions: Array.isArray(res.data.questions)
+      ? res.data.questions.map((q) => ({
+          question: String(q.question || ''),
+          focusTag: String(q.focusTag || '[Power Platform]'),
+          whatInterviewerTests: String(q.whatInterviewerTests || ''),
+          seniorAnswer: String(q.seniorAnswer || q.whatInterviewerTests || ''),
+          juniorTrap: String(q.juniorTrap || 'Giving a surface-level answer without trade-offs or security checks.')
+        }))
+      : []
   };
 }

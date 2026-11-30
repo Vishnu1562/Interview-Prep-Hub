@@ -3,6 +3,8 @@ import type {
   MasteryMap,
   MasteryStatus,
   PersonalBookmark,
+  QuestionFormat,
+  QuestionItem,
   RetroEntry
 } from './types.ts';
 import { isSafeHttpUrl } from './urlUtils.ts';
@@ -17,6 +19,7 @@ const KEYS = {
   mastery: 'iph_mastery_v1',
   bookmarks: 'iph_bookmarks_v1',
   retros: 'iph_retros_v1',
+  customQuestions: 'iph_custom_qns_v1',
   geminiKey: 'iph_gemini_key_v1',
   theme: 'iph_theme_v1',
   bridgeUrl: 'iph_bridge_url_v1'
@@ -28,6 +31,7 @@ export interface BackupPayload {
   mastery: MasteryMap;
   bookmarks: PersonalBookmark[];
   retros: RetroEntry[];
+  customQuestions?: QuestionItem[];
 }
 
 export function createStorageStore(storage?: StorageLike) {
@@ -167,13 +171,71 @@ export function createStorageStore(storage?: StorageLike) {
     writeRaw(KEYS.retros, JSON.stringify(filtered));
   };
 
+  const getCustomQuestions = (profileId?: string): QuestionItem[] => {
+    const all = readJson<QuestionItem[]>(KEYS.customQuestions, []);
+    return profileId ? all.filter((q) => q.profileId === profileId) : all;
+  };
+
+  const addCustomQuestion = (input: {
+    profileId: string;
+    title: string;
+    tags: string[];
+    difficulty?: DifficultyLevel;
+    format?: QuestionFormat;
+    question: string;
+    seniorAnswer?: string;
+    juniorTrap?: string;
+    sourceLabel?: string;
+  }): { ok: boolean; error?: string; question?: QuestionItem } => {
+    const questionText = (input.question || '').trim();
+    const title = (input.title || questionText.slice(0, 72)).trim();
+    if (!questionText || !title) {
+      return { ok: false, error: 'Question text is required.' };
+    }
+
+    const tags = Array.isArray(input.tags) && input.tags.length > 0 ? input.tags : ['[Power Apps Developer]'];
+    const item: QuestionItem = {
+      id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      profileId: input.profileId || 'power-platform',
+      title,
+      tags,
+      difficulty: input.difficulty === 'mid' ? 'mid' : 'senior',
+      format: input.format || 'concept',
+      frequency: 'high',
+      question: questionText,
+      seniorAnswer: (input.seniorAnswer || 'Add your senior-level answer notes or practice with AI Coach.').trim(),
+      juniorTrap: (input.juniorTrap || 'Avoid surface-level answers without trade-offs, security, or limits.').trim(),
+      resources: [],
+      isCustom: true,
+      sourceLabel: (input.sourceLabel || 'Custom').trim()
+    };
+
+    const all = getCustomQuestions();
+    const duplicate = all.find(
+      (q) => q.profileId === item.profileId && q.question.toLowerCase() === item.question.toLowerCase()
+    );
+    if (duplicate) {
+      return { ok: false, error: 'This question is already in your Study Bank.' };
+    }
+
+    all.unshift(item);
+    writeRaw(KEYS.customQuestions, JSON.stringify(all));
+    return { ok: true, question: item };
+  };
+
+  const deleteCustomQuestion = (id: string): void => {
+    const filtered = getCustomQuestions().filter((q) => q.id !== id);
+    writeRaw(KEYS.customQuestions, JSON.stringify(filtered));
+  };
+
   const exportBackupJson = (): string => {
     const payload: BackupPayload = {
       version: 1,
       exportedAt: new Date().toISOString(),
       mastery: getMasteryMap(),
       bookmarks: getAllBookmarks(),
-      retros: getRetros()
+      retros: getRetros(),
+      customQuestions: getCustomQuestions()
     };
     return JSON.stringify(payload, null, 2);
   };
@@ -228,6 +290,12 @@ export function createStorageStore(storage?: StorageLike) {
     if (obj.bookmarks) {
       writeRaw(KEYS.bookmarks, JSON.stringify(obj.bookmarks));
     }
+    if (Array.isArray(obj.customQuestions)) {
+      const validCustom = obj.customQuestions.filter(
+        (q) => q && typeof q.id === 'string' && typeof q.question === 'string' && q.question.trim().length > 0
+      );
+      writeRaw(KEYS.customQuestions, JSON.stringify(validCustom));
+    }
     return { ok: true, importedRetros: obj.retros.length };
   };
 
@@ -254,6 +322,9 @@ export function createStorageStore(storage?: StorageLike) {
     getRetros,
     addRetro,
     deleteRetro,
+    getCustomQuestions,
+    addCustomQuestion,
+    deleteCustomQuestion,
     exportBackupJson,
     importBackupJson,
     getGeminiKey,

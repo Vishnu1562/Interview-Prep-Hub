@@ -112,4 +112,36 @@ describe('[HF-005, HF-008, NF-003, NF-005, EC-001, EC-002] Storage, Retros & Sec
     assert.strictEqual(store2.getRetros().length, 1);
     assert.strictEqual(store2.getRetros()[0].company, 'EY');
   });
+
+  it('promotes custom study questions, persists them in backups, and deletes cleanly [HF-011]', () => {
+    const store = createStorageStore(new MemoryStorage()) as any;
+    assert.strictEqual(typeof store.addCustomQuestion, 'function', 'addCustomQuestion must exist');
+    assert.strictEqual(typeof store.getCustomQuestions, 'function', 'getCustomQuestions must exist');
+    assert.strictEqual(typeof store.deleteCustomQuestion, 'function', 'deleteCustomQuestion must exist');
+
+    const res = store.addCustomQuestion({
+      profileId: 'power-platform',
+      title: 'Accenture Round 2 — Custom Connector OAuth',
+      tags: ['[M365 / PL-400]'],
+      difficulty: 'senior',
+      format: 'concept',
+      question: 'How do you configure OAuth 2.0 Entra ID auth on a Custom Connector?',
+      seniorAnswer: 'Register app in Entra ID, configure delegated API permissions, and set redirect URL.',
+      juniorTrap: 'Using static Basic Auth credentials.',
+      sourceLabel: 'From Retro'
+    });
+
+    assert.strictEqual(res.ok, true);
+    assert.strictEqual(store.getCustomQuestions('power-platform').length, 1);
+
+    const backup = store.exportBackupJson();
+    const store2 = createStorageStore(new MemoryStorage()) as any;
+    const imported = store2.importBackupJson(backup);
+    assert.strictEqual(imported.ok, true);
+    assert.strictEqual(store2.getCustomQuestions('power-platform').length, 1);
+    assert.strictEqual(store2.getCustomQuestions('power-platform')[0].title, 'Accenture Round 2 — Custom Connector OAuth');
+
+    store2.deleteCustomQuestion(res.question.id);
+    assert.strictEqual(store2.getCustomQuestions('power-platform').length, 0);
+  });
 });

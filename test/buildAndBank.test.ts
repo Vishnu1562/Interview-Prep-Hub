@@ -26,7 +26,7 @@ describe('[HF-010, EC-004, REG-001] Curated Power Platform Bank & Static Build',
     assert.ok(fs.existsSync(bankPath), 'src/data/power-platform.json must exist');
 
     const questions = JSON.parse(fs.readFileSync(bankPath, 'utf-8')) as QuestionItem[];
-    assert.ok(questions.length >= 18, `Expected at least 18 curated Power Platform questions, got ${questions.length}`);
+    assert.ok(questions.length >= 60, `Expected at least 60 curated Power Platform questions, got ${questions.length}`);
 
     const validation = validateQuestionBank(questions);
     assert.strictEqual(validation.valid, true, `Bank validation failed: ${validation.errors.join('; ')}`);
@@ -34,6 +34,8 @@ describe('[HF-010, EC-004, REG-001] Curated Power Platform Bank & Static Build',
     const coveredTags = new Set(questions.flatMap((q) => q.tags));
     for (const tag of expectedPowerPlatformTags) {
       assert.ok(coveredTags.has(tag), `Question bank must cover profile tag ${tag}`);
+      const tagCount = questions.filter((q) => q.tags.includes(tag)).length;
+      assert.ok(tagCount >= 4, `Expected at least 4 questions for tag ${tag}, got ${tagCount}`);
     }
 
     const formats = new Set(questions.map((q) => q.format));

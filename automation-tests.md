@@ -94,8 +94,8 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 
 ### [HF-009] Optional BYO-Key Gemini AI Mock Coach
 - **Preconditions**: User opens AI Mock Coach drawer and saves a personal Gemini API key in `localStorage`.
-- **Action**: User submits a typed answer for rubric grading or submits a JD to generate extra practice questions.
-- **Expected Result**: Calls Gemini `generateContent` endpoint with structured prompt, parses feedback (score, strengths, gaps, follow-up), and renders safely escaped output.
+- **Action**: User submits a typed answer for rubric grading or submits a JD to generate extra practice questions via `models/gemini-3.8-flash:generateContent`.
+- **Expected Result**: Calls Gemini `gemini-3.8-flash` endpoint with `x-goog-api-key` header, parses structured feedback (score, strengths, gaps, follow-up) or JD questions (question, focusTag, seniorAnswer, juniorTrap, whatInterviewerTests), and renders safely escaped output.
 - **Final State**: Immediate AI coaching feedback without any backend server.
 
 ### [HF-010] Static Build Pipeline (`docs/` GitHub Pages Output)
@@ -103,6 +103,12 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 - **Action**: Execute `npm run build`.
 - **Expected Result**: Emits valid static `docs/index.html`, `docs/styles.css`, `docs/app.js`, `docs/data/power-platform.json`, `docs/data/fallback-profiles.json`, `docs/data/fallback-jobs.json`, `docs/favicon.svg`, `docs/manifest.webmanifest`, `docs/sw.js`, and `docs/.nojekyll` with zero raw template placeholders, and `#theme-toggle` renders a vector SVG sun/moon icon button.
 - **Final State**: Ready for `file://` preview, local HTTP preview, and GitHub Pages deployment.
+
+### [HF-011] Promote Retro & AI Questions to Personal Study Bank
+- **Preconditions**: User has logged an entry in Interview Retro Vault or generated questions via AI Extra Questions in Live JD Prep Matcher.
+- **Action**: User clicks `"Add to Study Bank"` on a Retro Vault entry or AI-generated question card.
+- **Expected Result**: Question is persisted to `customQuestions` in browser storage (`localStorage` + JSON export/import backup), appears immediately in Topic & Drill Arena with a `Custom` badge, supports mastery tracking/filtering/personal links, and can be removed cleanly without affecting curated questions.
+- **Final State**: Study bank grows organically from real interviews and AI-generated JD drills.
 
 ---
 

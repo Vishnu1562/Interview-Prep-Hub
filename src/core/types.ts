@@ -35,6 +35,8 @@ export interface QuestionItem {
   codeSnippet?: string;
   followUps?: FollowUpStep[];
   resources: CuratedResource[];
+  isCustom?: boolean;
+  sourceLabel?: string;
 }
 
 export interface PublicProfileSummary {
@@ -165,4 +167,6 @@ export interface GeminiGeneratedQuestion {
   question: string;
   focusTag: string;
   whatInterviewerTests: string;
+  seniorAnswer?: string;
+  juniorTrap?: string;
 }

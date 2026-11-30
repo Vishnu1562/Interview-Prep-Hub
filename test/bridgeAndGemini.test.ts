@@ -113,9 +113,11 @@ describe('[HF-001, HF-002, HF-009, NF-001, NF-002] Bridge Loader & Gemini Coach'
     assert.ok(res.error?.toLowerCase().includes('api key'));
   });
 
-  it('parses structured Gemini coaching feedback using header auth [HF-009]', async () => {
+  it('parses structured Gemini coaching feedback using header auth and gemini-3.8-flash [HF-009]', async () => {
     let seenHeaderKey = '';
-    const mockFetch = async (_url: string, init?: RequestInit) => {
+    let seenUrl = '';
+    const mockFetch = async (url: string, init?: RequestInit) => {
+      seenUrl = url;
       const headers = (init?.headers || {}) as Record<string, string>;
       seenHeaderKey = headers['x-goog-api-key'] || '';
       return new Response(
@@ -149,13 +151,14 @@ describe('[HF-001, HF-002, HF-009, NF-001, NF-002] Bridge Loader & Gemini Coach'
       fetchImpl: mockFetch as typeof fetch
     });
 
+    assert.ok(seenUrl.includes('models/gemini-3.8-flash:generateContent'), `Expected gemini-3.8-flash endpoint, got ${seenUrl}`);
     assert.strictEqual(seenHeaderKey, 'test-gemini-key');
     assert.strictEqual(res.ok, true);
     assert.strictEqual(res.evaluation?.score, 8);
     assert.strictEqual(res.evaluation?.strengths.length, 1);
   });
 
-  it('generates targeted practice questions from a JD via Gemini [HF-009]', async () => {
+  it('generates targeted practice questions from a JD via Gemini with seniorAnswer and juniorTrap [HF-009]', async () => {
     const mockFetch = async () =>
       new Response(
         JSON.stringify({
@@ -169,7 +172,9 @@ describe('[HF-001, HF-002, HF-009, NF-001, NF-002] Bridge Loader & Gemini Coach'
                         {
                           question: 'How do you secure Power Pages Dataverse tables?',
                           focusTag: '[Power Pages]',
-                          whatInterviewerTests: 'Table Permissions and Web Roles'
+                          whatInterviewerTests: 'Table Permissions and Web Roles',
+                          seniorAnswer: 'Use Table Permissions with Contact/Account scope bound to Web Roles.',
+                          juniorTrap: 'Leaving Global scope enabled on Authenticated Users.'
                         }
                       ]
                     })
@@ -192,5 +197,7 @@ describe('[HF-001, HF-002, HF-009, NF-001, NF-002] Bridge Loader & Gemini Coach'
     assert.strictEqual(res.ok, true);
     assert.strictEqual(res.questions?.length, 1);
     assert.strictEqual(res.questions?.[0].focusTag, '[Power Pages]');
+    assert.ok((res.questions?.[0] as any).seniorAnswer?.includes('Table Permissions'));
+    assert.ok((res.questions?.[0] as any).juniorTrap?.includes('Global scope'));
   });
 });
