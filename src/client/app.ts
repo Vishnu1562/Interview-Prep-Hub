@@ -727,8 +727,10 @@ function initApp(): void {
       return;
     }
     lastAiQuestions = res.questions || [];
+    const modelNote = res.modelUsed ? `<p class="muted-text" style="margin-bottom:8px;">Generated via <strong>${escapeHtml(res.modelUsed)}</strong></p>` : '';
     el.jdMatchResults.innerHTML = `
       <h3>AI-Generated JD Practice Questions</h3>
+      ${modelNote}
       <div class="cards-stack">
         ${lastAiQuestions
           .map(
@@ -945,8 +947,9 @@ function initApp(): void {
     }
 
     const ev = res.evaluation;
+    const modelNote = res.modelUsed ? `<span class="muted-text" style="font-size:0.78rem;"> (${escapeHtml(res.modelUsed)})</span>` : '';
     el.coachOutput.innerHTML = `
-      <strong>Score: ${ev.score}/10</strong>
+      <strong>Score: ${ev.score}/10${modelNote}</strong>
       <div><strong>Strengths:</strong><ul>${ev.strengths.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ul></div>
       <div><strong>Missing Senior Points:</strong><ul>${ev.missingPoints.map((m) => `<li>${escapeHtml(m)}</li>`).join('')}</ul></div>
       <div><strong>Next Follow-Up:</strong> <span class="muted-text">${escapeHtml(ev.followUpQuestion)}</span></div>`;

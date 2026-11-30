@@ -747,78 +747,190 @@ async function loadBridgeData(options
 }
 
 // --- src/core/geminiClient.ts ---
-const GEMINI_MODEL = 'gemini-3.8-flash';
-const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+const PRIMARY_GEMINI_MODEL = 'gemini-3.8-flash';
+const STATIC_FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
+const MODELS_LIST_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
+
+                            
+                
+                                        
+ 
+
+                      
+                
+                    
+ 
+
+function buildGenerateUrl(modelId        )         {
+  return `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent`;
+}
 
 function extractJsonText(raw        )         {
   const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
   return (fenced ? fenced[1] : raw).trim();
 }
 
+function extractNonThoughtText(parts              )         {
+  const nonThought = parts.filter((p) => !p.thought && p.text);
+  const usable = nonThought.length > 0 ? nonThought : parts.filter((p) => p.text);
+  return usable.map((p) => p.text || '').join('').trim();
+}
+
+function isRetryableModelIssue(status        , message        )          {
+  if (status === 404 || status === 429 || status === 500 || status === 502 || status === 503 || status === 504) {
+    return true;
+  }
+  const lower = message.toLowerCase();
+  return (
+    lower.includes('high demand') ||
+    lower.includes('spikes in demand') ||
+    lower.includes('overloaded') ||
+    lower.includes('quota') ||
+    lower.includes('rate limit') ||
+    lower.includes('resource_exhausted') ||
+    lower.includes('no longer available') ||
+    lower.includes('not found') ||
+    lower.includes('deprecated')
+  );
+}
+
+/**
+ * Filters and ranks live Gemini text flash models descending by version.
+ */
+function selectFlashModelCascade(models                    )           {
+  if (!Array.isArray(models) || models.length === 0) return [];
+
+  const filtered = models
+    .filter((m) => {
+      const name = (m.name || '').toLowerCase();
+      const supportsGen = Array.isArray(m.supportedGenerationMethods)
+        ? m.supportedGenerationMethods.includes('generateContent')
+        : true;
+      return (
+        name.includes('flash') &&
+        supportsGen &&
+        !name.includes('tts') &&
+        !name.includes('audio') &&
+        !name.includes('image') &&
+        !name.includes('imagen') &&
+        !name.includes('live') &&
+        !name.includes('realtime') &&
+        !name.includes('embedding') &&
+        !name.includes('vision-preview')
+      );
+    })
+    .map((m) => {
+      const cleanName = (m.name || '').replace(/^models\//, '');
+      const match = cleanName.match(/gemini-(\d+(?:\.\d+)?)-flash/i);
+      const versionNum = match ? parseFloat(match[1]) : 0;
+      return { cleanName, versionNum };
+    });
+
+  filtered.sort((a, b) => b.versionNum - a.versionNum);
+  return Array.from(new Set(filtered.map((m) => m.cleanName)));
+}
+
+async function discoverLiveFlashModels(apiKey        , fetchImpl              )                    {
+  try {
+    const res = await fetchImpl(MODELS_LIST_URL, {
+      method: 'GET',
+      headers: { 'x-goog-api-key': apiKey }
+    });
+    if (!res.ok) return [];
+    const data = (await res.json())                                   ;
+    return selectFlashModelCascade(data.models || []);
+  } catch {
+    return [];
+  }
+}
+
 async function callGeminiJson   (
   apiKey        ,
   prompt        ,
   fetchImpl              
-)                                                     {
+)                                                                         {
   const key = (apiKey || '').trim();
   if (!key) {
     return { ok: false, error: 'Please add your Gemini API key in AI Coach settings first.' };
   }
 
-  try {
-    const response = await fetchImpl(GEMINI_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': key
-      },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          temperature: 0.3
+  // Always start fresh with the primary model on every click (stateless fallback)
+  const candidateModels           = [PRIMARY_GEMINI_MODEL];
+  let queriedLiveModels = false;
+  let lastError = 'Failed to contact Gemini API.';
+
+  for (let i = 0; i < candidateModels.length; i++) {
+    const modelId = candidateModels[i];
+
+    try {
+      const response = await fetchImpl(buildGenerateUrl(modelId), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': key
+        },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.3
+          }
+        })
+      });
+
+      if (response.ok) {
+        const payload = (await response.json())     
+                                                                     
+         ;
+        const rawText = extractNonThoughtText(payload?.candidates?.[0]?.content?.parts || []);
+        if (rawText) {
+          const parsed = JSON.parse(extractJsonText(rawText))     ;
+          return { ok: true, data: parsed, modelUsed: modelId };
         }
-      })
-    });
+        lastError = `Model ${modelId} returned an empty response.`;
+      } else {
+        let detail = '';
+        try {
+          const errPayload = (await response.json())                                    ;
+          detail = errPayload?.error?.message ? ` — ${errPayload.error.message}` : '';
+        } catch {
+          // Ignore non-JSON error body
+        }
+        lastError = `Gemini API returned HTTP ${response.status}${detail}`;
 
-    if (!response.ok) {
-      let detail = '';
-      try {
-        const errPayload = (await response.json())                                    ;
-        detail = errPayload?.error?.message ? ` — ${errPayload.error.message}` : '';
-      } catch {
-        // Ignore non-JSON error body
+        // Fail fast on auth errors or non-retryable client errors
+        if (!isRetryableModelIssue(response.status, detail)) {
+          return { ok: false, error: lastError };
+        }
       }
-      return {
-        ok: false,
-        error: `Gemini API returned HTTP ${response.status}${detail}`
-      };
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : 'Failed to contact Gemini API.';
     }
 
-    const payload = (await response.json())     
-                                                                             
-     ;
-    const text = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) {
-      return { ok: false, error: 'Gemini returned an empty response.' };
+    // Expand candidate cascade dynamically from Google's active models list if needed
+    if (i === candidateModels.length - 1 && !queriedLiveModels) {
+      queriedLiveModels = true;
+      const liveModels = await discoverLiveFlashModels(key, fetchImpl);
+      const nextModels = [...liveModels, ...STATIC_FALLBACK_MODELS].filter(
+        (m) => m && !candidateModels.includes(m)
+      );
+      candidateModels.push(...nextModels);
     }
-
-    const parsed = JSON.parse(extractJsonText(text))     ;
-    return { ok: true, data: parsed };
-  } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : 'Failed to contact Gemini API.'
-    };
   }
+
+  return { ok: false, error: lastError };
 }
+
+/**
+ * Evaluates a candidate answer against a senior rubric, starting at gemini-3.8-flash per call.
+ */
 async function evaluateAnswerWithGemini(params   
                  
                    
                        
                           
                            
- )                                                                          {
+ )                                                                                              {
   if (!params.candidateAnswer.trim()) {
     return { ok: false, error: 'Type your answer before requesting AI feedback.' };
   }
@@ -840,6 +952,7 @@ async function evaluateAnswerWithGemini(params
 
   return {
     ok: true,
+    modelUsed: res.modelUsed,
     evaluation: {
       score: Number(res.data.score) || 5,
       strengths: Array.isArray(res.data.strengths) ? res.data.strengths : [],
@@ -848,12 +961,16 @@ async function evaluateAnswerWithGemini(params
     }
   };
 }
+
+/**
+ * Generates tailored JD questions, starting at gemini-3.8-flash and auto-cascading on demand spikes.
+ */
 async function generateQuestionsWithGemini(params   
                  
                    
                          
                            
- )                                                                                  {
+ )                                                                                                      {
   if (!params.jobDescription.trim()) {
     return { ok: false, error: 'Paste or select a job description first.' };
   }
@@ -875,6 +992,7 @@ async function generateQuestionsWithGemini(params
 
   return {
     ok: true,
+    modelUsed: res.modelUsed,
     questions: Array.isArray(res.data.questions)
       ? res.data.questions.map((q) => ({
           question: String(q.question || ''),
@@ -1766,8 +1884,10 @@ function initApp()       {
       return;
     }
     lastAiQuestions = res.questions || [];
+    const modelNote = res.modelUsed ? `<p class="muted-text" style="margin-bottom:8px;">Generated via <strong>${escapeHtml(res.modelUsed)}</strong></p>` : '';
     el.jdMatchResults.innerHTML = `
       <h3>AI-Generated JD Practice Questions</h3>
+      ${modelNote}
       <div class="cards-stack">
         ${lastAiQuestions
           .map(
@@ -1984,8 +2104,9 @@ function initApp()       {
     }
 
     const ev = res.evaluation;
+    const modelNote = res.modelUsed ? `<span class="muted-text" style="font-size:0.78rem;"> (${escapeHtml(res.modelUsed)})</span>` : '';
     el.coachOutput.innerHTML = `
-      <strong>Score: ${ev.score}/10</strong>
+      <strong>Score: ${ev.score}/10${modelNote}</strong>
       <div><strong>Strengths:</strong><ul>${ev.strengths.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ul></div>
       <div><strong>Missing Senior Points:</strong><ul>${ev.missingPoints.map((m) => `<li>${escapeHtml(m)}</li>`).join('')}</ul></div>
       <div><strong>Next Follow-Up:</strong> <span class="muted-text">${escapeHtml(ev.followUpQuestion)}</span></div>`;

@@ -200,4 +200,133 @@ describe('[HF-001, HF-002, HF-009, NF-001, NF-002] Bridge Loader & Gemini Coach'
     assert.ok((res.questions?.[0] as any).seniorAnswer?.includes('Table Permissions'));
     assert.ok((res.questions?.[0] as any).juniorTrap?.includes('Global scope'));
   });
+
+  it('auto-cascades on 503/429 using live /v1beta/models and resets to gemini-3.8-flash on next click [HF-009 & RR-002]', async () => {
+    const calledUrls: string[] = [];
+    let callPhase = 1;
+
+    const mockFetch = async (url: string) => {
+      calledUrls.push(url);
+
+      if (url.endsWith('/v1beta/models')) {
+        return new Response(
+          JSON.stringify({
+            models: [
+              { name: 'models/gemini-3.8-flash', supportedGenerationMethods: ['generateContent'] },
+              { name: 'models/gemini-3.7-flash-tts', supportedGenerationMethods: ['generateContent'] },
+              { name: 'models/gemini-3.7-flash', supportedGenerationMethods: ['generateContent'] },
+              { name: 'models/gemini-3.5-flash-lite', supportedGenerationMethods: ['generateContent'] }
+            ]
+          }),
+          { status: 200 }
+        );
+      }
+
+      if (callPhase === 1) {
+        if (url.includes('gemini-3.8-flash')) {
+          return new Response(JSON.stringify({ error: { message: 'This model is currently experiencing high demand.' } }), { status: 503 });
+        }
+        if (url.includes('gemini-3.7-flash')) {
+          return new Response(JSON.stringify({ error: { message: 'Quota exceeded' } }), { status: 429 });
+        }
+        if (url.includes('gemini-3.5-flash-lite')) {
+          return new Response(
+            JSON.stringify({
+              candidates: [
+                {
+                  content: {
+                    parts: [
+                      { thought: true, text: 'internal reasoning' },
+                      {
+                        text: JSON.stringify({
+                          score: 9,
+                          strengths: ['Great answer'],
+                          missingPoints: [],
+                          followUpQuestion: 'What about ALM?'
+                        })
+                      }
+                    ]
+                  }
+                }
+              ]
+            }),
+            { status: 200 }
+          );
+        }
+      }
+
+      // Phase 2: next click must try gemini-3.8-flash FIRST again
+      if (url.includes('gemini-3.8-flash')) {
+        return new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      text: JSON.stringify({
+                        score: 10,
+                        strengths: ['Perfect'],
+                        missingPoints: [],
+                        followUpQuestion: 'Done'
+                      })
+                    }
+                  ]
+                }
+              }
+            ]
+          }),
+          { status: 200 }
+        );
+      }
+
+      return new Response('{}', { status: 500 });
+    };
+
+    const first = await evaluateAnswerWithGemini({
+      apiKey: 'test-key',
+      question: 'Explain delegation',
+      seniorRubric: 'Server-side query offloading',
+      candidateAnswer: 'Delegation pushes Filter to Dataverse.',
+      fetchImpl: mockFetch as typeof fetch
+    });
+
+    assert.strictEqual(first.ok, true);
+    assert.strictEqual(first.evaluation?.score, 9);
+    assert.strictEqual((first as any).modelUsed, 'gemini-3.5-flash-lite');
+    assert.strictEqual(calledUrls.some((u) => u.includes('tts')), false, 'Must skip tts models');
+
+    callPhase = 2;
+    const beforeSecond = calledUrls.length;
+    const second = await evaluateAnswerWithGemini({
+      apiKey: 'test-key',
+      question: 'Explain delegation',
+      seniorRubric: 'Server-side query offloading',
+      candidateAnswer: 'Delegation pushes Filter to Dataverse.',
+      fetchImpl: mockFetch as typeof fetch
+    });
+
+    assert.strictEqual(second.ok, true);
+    assert.strictEqual((second as any).modelUsed, 'gemini-3.8-flash');
+    assert.ok(calledUrls[beforeSecond].includes('gemini-3.8-flash'), 'Next click must reset and try primary model first');
+  });
+
+  it('fails fast on 401 unauthorized without cascading to other models [NF-002]', async () => {
+    let fetchCount = 0;
+    const mockFetch = async () => {
+      fetchCount++;
+      return new Response(JSON.stringify({ error: { message: 'API key not valid' } }), { status: 401 });
+    };
+
+    const res = await evaluateAnswerWithGemini({
+      apiKey: 'invalid-key',
+      question: 'Q',
+      seniorRubric: 'R',
+      candidateAnswer: 'Ans',
+      fetchImpl: mockFetch as typeof fetch
+    });
+
+    assert.strictEqual(res.ok, false);
+    assert.strictEqual(fetchCount, 1, 'Must fail immediately on invalid API key without querying fallback models');
+  });
 });

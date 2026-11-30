@@ -94,9 +94,9 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 
 ### [HF-009] Optional BYO-Key Gemini AI Mock Coach
 - **Preconditions**: User opens AI Mock Coach drawer and saves a personal Gemini API key in `localStorage`.
-- **Action**: User submits a typed answer for rubric grading or submits a JD to generate extra practice questions via `models/gemini-3.8-flash:generateContent`.
-- **Expected Result**: Calls Gemini `gemini-3.8-flash` endpoint with `x-goog-api-key` header, parses structured feedback (score, strengths, gaps, follow-up) or JD questions (question, focusTag, seniorAnswer, juniorTrap, whatInterviewerTests), and renders safely escaped output.
-- **Final State**: Immediate AI coaching feedback without any backend server.
+- **Action**: User submits a typed answer for rubric grading or submits a JD to generate extra practice questions starting with `models/gemini-3.8-flash:generateContent`.
+- **Expected Result**: Calls Gemini `gemini-3.8-flash` endpoint with `x-goog-api-key` header (filtering out `thought` parts), parses structured feedback (score, strengths, gaps, follow-up) or JD questions (question, focusTag, seniorAnswer, juniorTrap, whatInterviewerTests), and renders safely escaped output. If `gemini-3.8-flash` returns `503`/`429`/`404`/empty content, dynamically queries `/v1beta/models` and cascades down active `flash` models for that request only, resetting back to `gemini-3.8-flash` on the next click.
+- **Final State**: Immediate, resilient AI coaching feedback without any backend server or manual model dropdown.
 
 ### [HF-010] Static Build Pipeline (`docs/` GitHub Pages Output)
 - **Preconditions**: TypeScript source modules in `src/` and data files in `src/data/`.
@@ -212,6 +212,7 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 
 ## Recovery / Retry
 - `RR-001`: Remote `fetch` to `profiles.json` / `jobs.json` uses timeout guard and falls back silently to bundled snapshot; user can click "Retry Sync" manually.
+- `RR-002`: Gemini AI requests start at `gemini-3.8-flash` on every click and automatically cascade through active `flash` models from `/v1beta/models` upon `503`, `429`, `404`, `5xx`, or empty responses without persisting fallback state across clicks.
 
 ## Authentication / Authorization
 - `AUTH-001`: Public static site requires no login; Gemini AI Coach uses optional user-supplied BYO API key via header/endpoint (`x-goog-api-key`) solely from browser `localStorage`.
