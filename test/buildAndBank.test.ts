@@ -112,6 +112,11 @@ describe('[HF-010, EC-004, REG-001] Curated Power Platform Bank & Static Build',
       assert.ok(bootMatch, 'index.html must include bootstrap-data JSON script');
       const bootData = JSON.parse(bootMatch[1]);
       assert.ok(Array.isArray(bootData.fallbackProfiles?.profiles), 'bootstrap fallbackProfiles.profiles must exist');
+      assert.deepStrictEqual(
+        bootData.fallbackProfiles.profiles.map((p: { id: string }) => p.id),
+        ['power-platform', 'full-stack'],
+        'bootstrap fallbackProfiles must include only power-platform and full-stack (HF-018)'
+      );
       assert.ok(bootData.fallbackJobs?.jobsByProfile, 'bootstrap fallbackJobs.jobsByProfile must exist');
       assert.ok(appTs.includes('bootstrap.fallbackProfiles'), 'app.ts must read bootstrap.fallbackProfiles');
 

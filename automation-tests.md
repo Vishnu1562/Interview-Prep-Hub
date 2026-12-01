@@ -148,6 +148,12 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 - **Expected Result**: `#study-drawer` stays open with the Question Prompt, tags, and mastery pills visible in the left column while the right column switches to `#study-panel-coach`, allowing the user to draft an answer, run `"Evaluate My Answer"`, inspect score/strengths/missing points/follow-up, and switch freely back to `Answer`, `Follow-Ups`, or `Free Links` without losing their place.
 - **Final State**: Seamless AI mock practice alongside the study question without dismissing the Study Modal.
 
+### [HF-018] Exclude Java Backend & PL/SQL Profiles From Profile Dropdown
+- **Preconditions**: Both bundled snapshot (`fallback-profiles.json`) and live `Job_Bot/profiles.json` sync data are loaded; `Job_Bot` may still emit `java-backend` and `plsql-developer`.
+- **Action**: App initializes from bootstrap snapshot, runs `loadBridgeData(...)`, or parses `?profile=...` query parameter.
+- **Expected Result**: `filterHubProfiles(...)` removes `java-backend` and `plsql-developer`, keeping only `power-platform` and `full-stack` in `#profile-select` across both offline snapshot and live sync (`Job_Bot` itself untouched); `?profile=java-backend` falls back safely to `power-platform`.
+- **Final State**: Dropdown displays only Power Platform and Full Stack profiles.
+
 ---
 
 ## Negative Flows

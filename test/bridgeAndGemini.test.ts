@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { loadBridgeData } from '../src/core/bridgeLoader.ts';
+import { filterHubProfiles, loadBridgeData } from '../src/core/bridgeLoader.ts';
 import {
   evaluateAnswerWithGemini,
   generateQuestionsWithGemini
@@ -93,6 +93,56 @@ describe('[HF-001, HF-002, HF-009, NF-001, NF-002] Bridge Loader & Gemini Coach'
     assert.strictEqual(data.syncStatus, 'snapshot');
     assert.strictEqual(data.profiles.length, 2);
     assert.strictEqual(data.jobsByProfile['power-platform'][0].id, 'snap-1');
+  });
+
+  it('filters out java-backend and plsql-developer while preserving power-platform and full-stack [HF-018]', async () => {
+    const remoteAll4: PublicProfilesExport = {
+      generatedAt: '2026-12-01T00:00:00Z',
+      profiles: [
+        ...fallbackProfiles.profiles,
+        {
+          id: 'java-backend',
+          name: 'Java & Spring Boot Developer Job Radar',
+          queryTerms: ['java'],
+          skillTags: ['[Java]'],
+          accentColor: '#ea580c',
+          experience: { minYears: 2, maxYears: 6 },
+          defaultTag: '[Java Developer]'
+        },
+        {
+          id: 'plsql-developer',
+          name: 'PL/SQL Developer Job Radar',
+          queryTerms: ['plsql'],
+          skillTags: ['[PL/SQL]'],
+          accentColor: '#0d9488',
+          experience: { minYears: 2, maxYears: 6 },
+          defaultTag: '[PL/SQL Developer]'
+        }
+      ]
+    };
+
+    assert.deepStrictEqual(
+      filterHubProfiles(remoteAll4.profiles).map((p) => p.id),
+      ['power-platform', 'full-stack']
+    );
+
+    const mockFetch = async (url: string) => {
+      if (url.endsWith('profiles.json')) {
+        return new Response(JSON.stringify(remoteAll4), { status: 200 });
+      }
+      return new Response(JSON.stringify(fallbackJobs), { status: 200 });
+    };
+
+    const liveData = await loadBridgeData({
+      baseUrl: 'https://vishnu1562.github.io/Job_Bot/',
+      fallbackProfiles: remoteAll4,
+      fallbackJobs,
+      fetchImpl: mockFetch as typeof fetch
+    });
+    assert.deepStrictEqual(
+      liveData.profiles.map((p) => p.id),
+      ['power-platform', 'full-stack']
+    );
   });
 
   it('rejects empty Gemini API key without making network call [NF-002]', async () => {

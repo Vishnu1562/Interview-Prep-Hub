@@ -1,9 +1,9 @@
-const CACHE_NAME = 'interview-prep-hub-885ada5a';
+const CACHE_NAME = 'interview-prep-hub-b07b58ea';
 const STATIC_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=885ada5a',
-  './app.js?v=885ada5a',
+  './styles.css?v=b07b58ea',
+  './app.js?v=b07b58ea',
   './favicon.svg',
   './manifest.webmanifest',
   './data/power-platform.json',

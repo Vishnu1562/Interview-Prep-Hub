@@ -1,6 +1,11 @@
 import type { PortalData, PortalJobItem, PublicProfileSummary, PublicProfilesExport } from './types.ts';
 
 export const DEFAULT_JOB_BOT_BASE_URL = 'https://vishnu1562.github.io/Job_Bot/';
+export const EXCLUDED_HUB_PROFILE_IDS = new Set(['java-backend', 'plsql-developer']);
+
+export function filterHubProfiles(profiles: PublicProfileSummary[]): PublicProfileSummary[] {
+  return (profiles || []).filter((p) => !EXCLUDED_HUB_PROFILE_IDS.has(p.id));
+}
 
 export interface BridgeResult {
   syncStatus: 'live' | 'snapshot';
@@ -43,7 +48,7 @@ export async function loadBridgeData(options: {
     return {
       syncStatus: 'snapshot',
       generatedAt: options.fallbackJobs.generatedAt || options.fallbackProfiles.generatedAt,
-      profiles: options.fallbackProfiles.profiles,
+      profiles: filterHubProfiles(options.fallbackProfiles.profiles),
       jobsByProfile: options.fallbackJobs.jobsByProfile
     };
   }
@@ -54,25 +59,22 @@ export async function loadBridgeData(options: {
       fetchJsonWithTimeout<PortalData>(`${baseUrl}jobs.json`, fetchImpl, timeoutMs)
     ]);
 
-    if (
-      !Array.isArray(profilesPayload?.profiles) ||
-      profilesPayload.profiles.length === 0 ||
-      !jobsPayload?.jobsByProfile
-    ) {
+    const visibleProfiles = filterHubProfiles(profilesPayload?.profiles || []);
+    if (visibleProfiles.length === 0 || !jobsPayload?.jobsByProfile) {
       throw new Error('Malformed bridge payload');
     }
 
     return {
       syncStatus: 'live',
       generatedAt: jobsPayload.generatedAt || profilesPayload.generatedAt,
-      profiles: profilesPayload.profiles,
+      profiles: visibleProfiles,
       jobsByProfile: jobsPayload.jobsByProfile
     };
   } catch {
     return {
       syncStatus: 'snapshot',
       generatedAt: options.fallbackJobs.generatedAt || options.fallbackProfiles.generatedAt,
-      profiles: options.fallbackProfiles.profiles,
+      profiles: filterHubProfiles(options.fallbackProfiles.profiles),
       jobsByProfile: options.fallbackJobs.jobsByProfile
     };
   }

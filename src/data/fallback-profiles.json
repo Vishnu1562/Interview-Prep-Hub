@@ -54,60 +54,6 @@
         "maxYears": 8
       },
       "defaultTag": "[Full Stack]"
-    },
-    {
-      "id": "java-backend",
-      "name": "Java & Spring Boot Developer Job Radar",
-      "queryTerms": [
-        "java developer",
-        "spring boot",
-        "java backend",
-        "java engineer"
-      ],
-      "skillTags": [
-        "[Spring Boot]",
-        "[Java]",
-        "[Hibernate/JPA]",
-        "[Microservices]",
-        "[REST APIs]",
-        "[Oracle SQL]",
-        "[PostgreSQL]",
-        "[Docker]",
-        "[Spring Security / JWT]",
-        "[React]",
-        "[Python / Shell]"
-      ],
-      "accentColor": "#ea580c",
-      "experience": {
-        "minYears": 2,
-        "maxYears": 6
-      },
-      "defaultTag": "[Java Developer]"
-    },
-    {
-      "id": "plsql-developer",
-      "name": "PL/SQL Developer Job Radar",
-      "queryTerms": [
-        "plsql developer in India",
-        "oracle pl sql in India",
-        "oracle developer in India",
-        "oracle adf developer in India"
-      ],
-      "skillTags": [
-        "[PL/SQL]",
-        "[Oracle SQL]",
-        "[Oracle ADF]",
-        "[Power BI]",
-        "[Java]",
-        "[Python]",
-        "[CI/CD & Git]"
-      ],
-      "accentColor": "#0d9488",
-      "experience": {
-        "minYears": 2,
-        "maxYears": 6
-      },
-      "defaultTag": "[PL/SQL Developer]"
     }
   ]
 }

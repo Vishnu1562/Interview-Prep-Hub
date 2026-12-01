@@ -806,6 +806,10 @@ function createStorageStore(storage              ) {
 
 // --- src/core/bridgeLoader.ts ---
 const DEFAULT_JOB_BOT_BASE_URL = 'https://vishnu1562.github.io/Job_Bot/';
+const EXCLUDED_HUB_PROFILE_IDS = new Set(['java-backend', 'plsql-developer']);
+function filterHubProfiles(profiles                        )                         {
+  return (profiles || []).filter((p) => !EXCLUDED_HUB_PROFILE_IDS.has(p.id));
+}
 
                                
                                   
@@ -847,7 +851,7 @@ async function loadBridgeData(options
     return {
       syncStatus: 'snapshot',
       generatedAt: options.fallbackJobs.generatedAt || options.fallbackProfiles.generatedAt,
-      profiles: options.fallbackProfiles.profiles,
+      profiles: filterHubProfiles(options.fallbackProfiles.profiles),
       jobsByProfile: options.fallbackJobs.jobsByProfile
     };
   }
@@ -858,25 +862,22 @@ async function loadBridgeData(options
       fetchJsonWithTimeout            (`${baseUrl}jobs.json`, fetchImpl, timeoutMs)
     ]);
 
-    if (
-      !Array.isArray(profilesPayload?.profiles) ||
-      profilesPayload.profiles.length === 0 ||
-      !jobsPayload?.jobsByProfile
-    ) {
+    const visibleProfiles = filterHubProfiles(profilesPayload?.profiles || []);
+    if (visibleProfiles.length === 0 || !jobsPayload?.jobsByProfile) {
       throw new Error('Malformed bridge payload');
     }
 
     return {
       syncStatus: 'live',
       generatedAt: jobsPayload.generatedAt || profilesPayload.generatedAt,
-      profiles: profilesPayload.profiles,
+      profiles: visibleProfiles,
       jobsByProfile: jobsPayload.jobsByProfile
     };
   } catch {
     return {
       syncStatus: 'snapshot',
       generatedAt: options.fallbackJobs.generatedAt || options.fallbackProfiles.generatedAt,
-      profiles: options.fallbackProfiles.profiles,
+      profiles: filterHubProfiles(options.fallbackProfiles.profiles),
       jobsByProfile: options.fallbackJobs.jobsByProfile
     };
   }
@@ -1624,7 +1625,7 @@ function initApp()       {
   const bootstrap = JSON.parse(bootstrapEl.textContent)                    ;
   const store = createStorageStore(typeof window !== 'undefined' ? window.localStorage : null);
 
-  let profiles                         = bootstrap.fallbackProfiles.profiles;
+  let profiles                         = filterHubProfiles(bootstrap.fallbackProfiles.profiles);
   let jobsByProfile                                  = bootstrap.fallbackJobs.jobsByProfile;
   let activeProfileId = 'power-platform';
   let activeTab = 'arena';

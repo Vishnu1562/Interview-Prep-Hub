@@ -18,7 +18,7 @@ import {
 } from '../core/questionEngine.ts';
 import { computeTagDemandHeatmap, matchJobToQuestions } from '../core/jdMatcher.ts';
 import { createStorageStore } from '../core/storageModel.ts';
-import { loadBridgeData } from '../core/bridgeLoader.ts';
+import { filterHubProfiles, loadBridgeData } from '../core/bridgeLoader.ts';
 import {
   evaluateAnswerWithAi,
   generateQuestionsWithAi,
@@ -45,7 +45,7 @@ function initApp(): void {
   const bootstrap = JSON.parse(bootstrapEl.textContent) as BootstrapPayload;
   const store = createStorageStore(typeof window !== 'undefined' ? window.localStorage : null);
 
-  let profiles: PublicProfileSummary[] = bootstrap.fallbackProfiles.profiles;
+  let profiles: PublicProfileSummary[] = filterHubProfiles(bootstrap.fallbackProfiles.profiles);
   let jobsByProfile: Record<string, PortalJobItem[]> = bootstrap.fallbackJobs.jobsByProfile;
   let activeProfileId = 'power-platform';
   let activeTab = 'arena';
