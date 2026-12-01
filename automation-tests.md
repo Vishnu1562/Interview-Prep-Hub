@@ -130,6 +130,18 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 - **Expected Result**: Repeat clicks return cached questions immediately (`fromCache: true`, zero network calls); `"Regenerate"` bypasses cache and updates the cached entry; `exportBackupJson()` and `importBackupJson()` persist `jdAiCache` so GitHub Gist Cloud Sync carries cached JD questions across devices alongside `customQuestions`.
 - **Final State**: Instant repeat access across devices without redundant API calls.
 
+### [HF-015] Compact Tag Chips & Paginated Topic Arena
+- **Preconditions**: Power Platform question bank (67+ items) loaded in Topic & Drill Arena.
+- **Action**: User views compact clickable skill tag chips (`#readiness-bars`) and navigates pages via `#pagination-bar` (`10` per page default, `Prev` / `Next` / page buttons).
+- **Expected Result**: Renders compact tag chips with readiness %, displays 1 page of questions at a time (`Page 1 of N`), and resets cleanly to page `1` whenever filters or search change.
+- **Final State**: Scannable, uncluttered paginated question list.
+
+### [HF-016] Slide-Over Focus Study Drawer (3 Mini-Tabs & Prev/Next Stepper)
+- **Preconditions**: User clicks `"Study →"` on any question card.
+- **Action**: Opens `#study-drawer` showing one focused question with `← Prev` / `Next →` navigation, mastery pills, and 3 mini-tabs (`Answer`, `Follow-Ups`, `Free Links`), plus collapsible Junior Trap and `+ Add My Link` toggle.
+- **Expected Result**: Displays readable bulleted Senior Answer without inline card bloat; bookmark inputs stay hidden behind `+ Add My Link` until clicked; `Escape` or overlay closes the drawer cleanly.
+- **Final State**: Focused, low-clutter single-question study experience.
+
 ---
 
 ## Negative Flows
@@ -209,6 +221,12 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 - **Action**: Save/Load runs against GitHub Gist API.
 - **Expected Result**: `404` on cached `PATCH` clears stale ID, searches/creates a fresh secret Gist; `Load` fetches `GET /gists/{id}` when `truncated: true` so large backups never truncate.
 - **Final State**: Reliable sync even for large backups or deleted Gists.
+
+### [EC-007] Pagination Boundary Clamping & Filter Reset
+- **Preconditions**: Filtered question list shrinks below previously active page number, or list is empty.
+- **Action**: `paginateItems(items, page, pageSize)` computes slice and page bounds.
+- **Expected Result**: Clamps `page` into `[1, Math.max(1, totalPages)]` and returns empty slice cleanly when `items.length === 0`.
+- **Final State**: Never renders blank out-of-range pages.
 
 ---
 

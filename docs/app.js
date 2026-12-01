@@ -215,6 +215,64 @@ function validateQuestionBank(questions                )                        
   return { valid: errors.length === 0, errors };
 }
 
+                                     
+             
+               
+                   
+                     
+                     
+                     
+                   
+ 
+
+/**
+ * Slices an array into a single page with safe page-number clamping.
+ */
+function paginateItems   (items     , requestedPage        , pageSize = 10)                     {
+  const safeSize = Math.max(1, Math.floor(pageSize) || 10);
+  const totalItems = items.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / safeSize));
+  const page = Math.min(totalPages, Math.max(1, Math.floor(requestedPage) || 1));
+
+  if (totalItems === 0) {
+    return { items: [], page: 1, pageSize: 1 * safeSize, totalItems: 0, totalPages: 1, startIndex: 0, endIndex: 0 };
+  }
+
+  const zeroStart = (page - 1) * safeSize;
+  const slice = items.slice(zeroStart, zeroStart + safeSize);
+  return {
+    items: slice,
+    page,
+    pageSize: safeSize,
+    totalItems,
+    totalPages,
+    startIndex: zeroStart + 1,
+    endIndex: zeroStart + slice.length
+  };
+}
+
+/**
+ * Formats a dense senior answer into clean, scannable bullet points.
+ */
+function formatAnswerPoints(answer        )           {
+  const trimmed = (answer || '').trim();
+  if (!trimmed) return [];
+
+  if (/\(\d+\)\s*/.test(trimmed)) {
+    return trimmed
+      .split(/\s*(?=\(\d+\)\s*)/)
+      .map((part) => part.replace(/^\(\d+\)\s*/, '').replace(/[;\s]+$/, '').trim())
+      .filter((part) => part.length > 0);
+  }
+
+  const sentences = trimmed
+    .split(/(?<=[.!?])\s+(?=[A-Z(])/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  return sentences.length > 0 ? sentences : [trimmed];
+}
+
 // --- src/core/jdMatcher.ts ---
 const DEFAULT_SKILL_PATTERNS                     = [
   { tag: '[Canvas Apps]', patterns: [/\bcanvas\s*apps?\b/i, /\bpower\s*fx\b/i, /\bdelegation\b/i, /\bapp\.formulas\b/i] },
@@ -1562,7 +1620,11 @@ function initApp()       {
   let activeProfileId = 'power-platform';
   let activeTab = 'arena';
   let weakSpotMode = false;
-  const revealedIds = new Set        ();
+  let currentPage = 1;
+  let pageSize = 10;
+  let activeStudyId = '';
+  let activeStudyTab                                   = 'answer';
+  let showBookmarkForm = false;
   const followUpProgress = new Map                ();
   let lastAiQuestions                            = [];
   let selectedJobId = '';
@@ -1588,7 +1650,24 @@ function initApp()       {
     drillWeakBtn: document.getElementById('drill-weak-btn')                     ,
     resetFiltersBtn: document.getElementById('reset-filters-btn')                     ,
     arenaMeta: document.getElementById('arena-results-meta')               ,
+    pageSizeSelect: document.getElementById('page-size-select')                     ,
     questionsContainer: document.getElementById('questions-container')               ,
+    paginationBar: document.getElementById('pagination-bar')               ,
+    studyDrawer: document.getElementById('study-drawer')               ,
+    studyBadges: document.getElementById('study-badges')               ,
+    studyTitle: document.getElementById('study-title')               ,
+    studyPrevBtn: document.getElementById('study-prev-btn')                     ,
+    studyNextBtn: document.getElementById('study-next-btn')                     ,
+    closeStudyDrawerBtn: document.getElementById('close-study-drawer-btn')                     ,
+    studyQuestionText: document.getElementById('study-question-text')               ,
+    studyMasteryPills: document.getElementById('study-mastery-pills')               ,
+    studyAiCoachBtn: document.getElementById('study-ai-coach-btn')                     ,
+    studyTabAnswer: document.getElementById('study-tab-answer')                     ,
+    studyTabFollowups: document.getElementById('study-tab-followups')                     ,
+    studyTabLinks: document.getElementById('study-tab-links')                     ,
+    studyPanelAnswer: document.getElementById('study-panel-answer')               ,
+    studyPanelFollowups: document.getElementById('study-panel-followups')               ,
+    studyPanelLinks: document.getElementById('study-panel-links')               ,
     jdHeatmap: document.getElementById('jd-heatmap')               ,
     liveJobsList: document.getElementById('live-jobs-list')               ,
     customJdTitle: document.getElementById('custom-jd-title')                    ,
@@ -1717,28 +1796,234 @@ function initApp()       {
       return;
     }
 
-    el.readinessBars.innerHTML = (p.skillTags || [])
+    const activeTag = el.filterTag.value;
+    const allChip = `<button class="tag-chip ${activeTag === 'all' ? 'active' : ''}" data-filter-tag="all" type="button">All Tags <span class="tag-chip-pct">${stats.readinessPercent}%</span></button>`;
+    const tagChips = (p.skillTags || [])
       .map((tag) => {
         const st = stats.byTag[tag];
         const pct = st ? st.readinessPercent : 0;
-        const count = st ? st.total : 0;
-        return `
-          <div class="tag-meter" data-filter-tag="${escapeHtml(tag)}">
-            <div class="tag-meter-top">
-              <span>${escapeHtml(tag)}</span>
-              <span>${pct}% (${count})</span>
-            </div>
-            <div class="meter-track"><div class="meter-fill" style="width:${pct}%"></div></div>
-          </div>`;
+        return `<button class="tag-chip ${activeTag === tag ? 'active' : ''}" data-filter-tag="${escapeHtml(tag)}" type="button">${escapeHtml(tag)} <span class="tag-chip-pct">${pct}%</span></button>`;
       })
       .join('');
+    el.readinessBars.innerHTML = allChip + tagChips;
+  }
+
+  function renderMasteryPillsHtml(qid        , status               )         {
+    return (['needs-work', 'confident', 'mastered']         )
+      .map(
+        (st) => `
+          <button class="mastery-btn ${status === st ? 'active' : ''}" data-qid="${escapeHtml(qid)}" data-status="${st}" type="button">
+            ${st === 'needs-work' ? 'Needs Work' : st === 'confident' ? 'Confident' : 'Mastered'}
+          </button>`
+      )
+      .join('');
+  }
+
+  function getFilteredArenaItems()                 {
+    const bank = activeBank();
+    if (bank.length === 0) return [];
+    const mastery = store.getMasteryMap();
+    const filters                        = {
+      tag: el.filterTag.value,
+      difficulty: el.filterDifficulty.value                                       ,
+      format: el.filterFormat.value                                   ,
+      mastery: el.filterMastery.value                                    ,
+      query: el.searchInput.value
+    };
+    const filtered = filterQuestions(bank, filters, mastery);
+    return weakSpotMode ? getWeakSpotQuestions(filtered, mastery) : filtered;
+  }
+
+  function renderPagination(totalPages        , page        )       {
+    if (totalPages <= 1) {
+      el.paginationBar.innerHTML = '';
+      el.paginationBar.hidden = true;
+      return;
+    }
+
+    el.paginationBar.hidden = false;
+    const pageButtons           = [];
+    pageButtons.push(
+      `<button class="page-btn" data-page="${page - 1}" type="button" ${page <= 1 ? 'disabled' : ''}>&larr; Prev</button>`
+    );
+
+    for (let p = 1; p <= totalPages; p += 1) {
+      pageButtons.push(
+        `<button class="page-btn ${p === page ? 'active' : ''}" data-page="${p}" type="button" ${
+          p === page ? 'aria-current="page"' : ''
+        }>${p}</button>`
+      );
+    }
+
+    pageButtons.push(
+      `<button class="page-btn" data-page="${page + 1}" type="button" ${page >= totalPages ? 'disabled' : ''}>Next &rarr;</button>`
+    );
+    el.paginationBar.innerHTML = pageButtons.join('');
+  }
+
+  function switchStudyTab(tab                                  )       {
+    activeStudyTab = tab;
+    const tabs                                                                            = [
+      ['answer', el.studyTabAnswer, el.studyPanelAnswer],
+      ['followups', el.studyTabFollowups, el.studyPanelFollowups],
+      ['links', el.studyTabLinks, el.studyPanelLinks]
+    ];
+    for (const [key, btn, panel] of tabs) {
+      const isActive = key === tab;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      panel.classList.toggle('active', isActive);
+      panel.hidden = !isActive;
+    }
+  }
+
+  function renderStudyDrawer()       {
+    if (!activeStudyId || el.studyDrawer.hidden) return;
+    const bank = activeBank();
+    const q = bank.find((item) => item.id === activeStudyId);
+    if (!q) {
+      closeAllDrawers();
+      return;
+    }
+
+    const mastery = store.getMasteryMap();
+    const status                = mastery[q.id] || 'unseen';
+    const items = getFilteredArenaItems();
+    const idx = items.findIndex((item) => item.id === q.id);
+    const prevItem = idx > 0 ? items[idx - 1] : null;
+    const nextItem = idx >= 0 && idx < items.length - 1 ? items[idx + 1] : null;
+
+    el.studyPrevBtn.disabled = !prevItem;
+    el.studyPrevBtn.dataset.qid = prevItem?.id || '';
+    el.studyNextBtn.disabled = !nextItem;
+    el.studyNextBtn.dataset.qid = nextItem?.id || '';
+
+    const diffLabel = q.difficulty === 'senior' ? 'Senior 5–8y' : 'Mid 3–5y';
+    el.studyBadges.innerHTML = `
+      ${q.tags.map((t) => `<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}
+      <span class="meta-pill">${escapeHtml(diffLabel)}</span>
+      <span class="meta-pill">${escapeHtml(q.format)}</span>
+      ${q.frequency === 'high' ? '<span class="meta-pill high">Most Asked</span>' : ''}
+      ${q.isCustom ? `<span class="meta-pill free">${escapeHtml(q.sourceLabel || 'Custom')}</span>` : ''}`;
+    el.studyTitle.textContent = q.title;
+    el.studyQuestionText.textContent = q.question;
+    el.studyMasteryPills.innerHTML = renderMasteryPillsHtml(q.id, status);
+    el.studyAiCoachBtn.dataset.qid = q.id;
+
+    const points = formatAnswerPoints(q.seniorAnswer);
+    el.studyPanelAnswer.innerHTML = `
+      <div class="answer-box">
+        <strong>Senior 3–8 Yr Answer</strong>
+        <ul class="answer-bullets">
+          ${points.map((pt) => `<li>${escapeHtml(pt)}</li>`).join('')}
+        </ul>
+      </div>
+      ${q.codeSnippet ? `<pre class="code-block"><code>${escapeHtml(q.codeSnippet)}</code></pre>` : ''}
+      <details class="trap-details">
+        <summary>Junior Trap / Red Flag</summary>
+        <p>${escapeHtml(q.juniorTrap)}</p>
+      </details>`;
+
+    const followUps = q.followUps || [];
+    el.studyTabFollowups.textContent = `Follow-Ups (${followUps.length})`;
+    const shownFollowUps = followUpProgress.get(q.id) || 0;
+    el.studyPanelFollowups.innerHTML =
+      followUps.length > 0
+        ? `<div class="followup-box">
+            <strong>Follow-Up Trap Chain (${Math.min(shownFollowUps, followUps.length)}/${followUps.length})</strong>
+            ${followUps
+              .slice(0, shownFollowUps)
+              .map(
+                (f, fIdx) => `
+                  <div style="margin-top:10px;">
+                    <div><strong>L${fIdx + 1}:</strong> ${escapeHtml(f.prompt)}</div>
+                    <div class="muted-text" style="margin-top:4px;">${escapeHtml(f.answer)}</div>
+                  </div>`
+              )
+              .join('')}
+            ${
+              shownFollowUps < followUps.length
+                ? `<button class="accent-btn next-followup-btn" data-qid="${escapeHtml(q.id)}" type="button" style="margin-top:10px;">Reveal Follow-Up L${shownFollowUps + 1}</button>`
+                : '<p class="muted-text" style="margin:10px 0 0;">All follow-up steps revealed.</p>'
+            }
+          </div>`
+        : '<div class="panel-card"><p class="muted-text" style="margin:0;">No follow-up chain defined for this question.</p></div>';
+
+    const bookmarks = store.getBookmarks(q.id);
+    const verifiedLinks = q.resources.filter((r) => r.isFree && isSafeHttpUrl(r.url));
+    el.studyPanelLinks.innerHTML = `
+      <div class="resources-box" style="margin-top:0;">
+        <div class="section-header" style="margin-bottom:8px;">
+          <strong>Verified Free Study Links</strong>
+          ${
+            !showBookmarkForm
+              ? `<button class="ghost-btn toggle-bm-form-btn" type="button">+ Add My Link</button>`
+              : ''
+          }
+        </div>
+        ${
+          verifiedLinks.length > 0
+            ? verifiedLinks
+                .map(
+                  (r) => `
+                    <div class="resource-item">
+                      <div>
+                        <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.title)}</a>
+                        <div class="muted-text">${escapeHtml(r.creator)} &bull; ${escapeHtml(r.type.toUpperCase())}${r.note ? ` — ${escapeHtml(r.note)}` : ''}</div>
+                      </div>
+                      <span class="meta-pill free">Free</span>
+                    </div>`
+                )
+                .join('')
+            : '<p class="muted-text">No preset resources for this question yet.</p>'
+        }
+        ${bookmarks
+          .map(
+            (b) => `
+              <div class="resource-item">
+                <div>
+                  <a href="${escapeHtml(b.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(b.title)}</a>
+                  <div class="muted-text">Personal Link${b.note ? ` — ${escapeHtml(b.note)}` : ''}</div>
+                </div>
+                <button class="ghost-btn remove-bm-btn" data-bmid="${escapeHtml(b.id)}" type="button">Remove</button>
+              </div>`
+          )
+          .join('')}
+        ${
+          showBookmarkForm
+            ? `<form class="bm-form row-actions" data-qid="${escapeHtml(q.id)}" style="margin-top:10px;">
+                <input class="text-input bm-title" type="text" placeholder="My link title" style="flex:1;min-width:130px;">
+                <input class="text-input bm-url" type="url" placeholder="https://youtube.com/..." style="flex:1.4;min-width:170px;">
+                <input class="text-input bm-note" type="text" placeholder="Short note" style="flex:1;min-width:120px;">
+                <button class="accent-btn" type="submit">Save Link</button>
+                <button class="ghost-btn cancel-bm-form-btn" type="button">Cancel</button>
+              </form>`
+            : ''
+        }
+      </div>`;
+  }
+
+  function openStudyDrawer(qid        )       {
+    closeAllDrawers();
+    activeStudyId = qid;
+    showBookmarkForm = false;
+    el.drawerOverlay.hidden = false;
+    el.studyDrawer.hidden = false;
+    switchStudyTab('answer');
+    renderStudyDrawer();
   }
 
   function renderArena()       {
     const bank = activeBank();
+    el.readinessBars.querySelectorAll             ('[data-filter-tag]').forEach((chip) => {
+      chip.classList.toggle('active', chip.dataset.filterTag === el.filterTag.value);
+    });
+
     if (bank.length === 0) {
       const p = activeProfile();
       el.arenaMeta.textContent = 'Question bank roadmap';
+      el.paginationBar.innerHTML = '';
+      el.paginationBar.hidden = true;
       el.questionsContainer.innerHTML = `
         <div class="panel-card">
           <h3>${escapeHtml(p.name)} — Question Bank Coming Soon</h3>
@@ -1749,23 +2034,12 @@ function initApp()       {
     }
 
     const mastery = store.getMasteryMap();
-    const filters                        = {
-      tag: el.filterTag.value,
-      difficulty: el.filterDifficulty.value                                       ,
-      format: el.filterFormat.value                                   ,
-      mastery: el.filterMastery.value                                    ,
-      query: el.searchInput.value
-    };
-
-    const items = weakSpotMode
-      ? getWeakSpotQuestions(filterQuestions(bank, filters, mastery), mastery)
-      : filterQuestions(bank, filters, mastery);
-
-    el.arenaMeta.textContent = weakSpotMode
-      ? `Weak-Spot Drill Mode: showing ${items.length} priority questions`
-      : `Showing ${items.length} of ${bank.length} questions`;
+    const items = getFilteredArenaItems();
 
     if (items.length === 0) {
+      el.arenaMeta.textContent = `Showing 0 of ${bank.length} questions`;
+      el.paginationBar.innerHTML = '';
+      el.paginationBar.hidden = true;
       el.questionsContainer.innerHTML = `
         <div class="panel-card">
           <p class="muted-text">No questions match those filters.</p>
@@ -1774,132 +2048,55 @@ function initApp()       {
       return;
     }
 
-    el.questionsContainer.innerHTML = items
+    const paged = paginateItems(items, currentPage, pageSize);
+    currentPage = paged.page;
+
+    el.arenaMeta.textContent = weakSpotMode
+      ? `Weak-Spot Drill Mode: showing ${paged.startIndex}–${paged.endIndex} of ${paged.totalItems} priority questions (Page ${paged.page} of ${paged.totalPages})`
+      : `Showing ${paged.startIndex}–${paged.endIndex} of ${paged.totalItems} questions (Page ${paged.page} of ${paged.totalPages})`;
+
+    el.questionsContainer.innerHTML = paged.items
       .map((q) => {
         const status                = mastery[q.id] || 'unseen';
-        const isOpen = revealedIds.has(q.id);
-        const shownFollowUps = followUpProgress.get(q.id) || 0;
-        const bookmarks = store.getBookmarks(q.id);
-
-        const followUpHtml =
-          q.followUps && q.followUps.length > 0
-            ? `<div class="followup-box">
-                <strong>Follow-Up Trap Chain (${shownFollowUps}/${q.followUps.length})</strong>
-                ${q.followUps
-                  .slice(0, shownFollowUps)
-                  .map(
-                    (f, idx) => `
-                    <div style="margin-top:8px;">
-                      <div><strong>L${idx + 1}:</strong> ${escapeHtml(f.prompt)}</div>
-                      <div class="muted-text" style="margin-top:3px;">${escapeHtml(f.answer)}</div>
-                    </div>`
-                  )
-                  .join('')}
-                ${
-                  shownFollowUps < q.followUps.length
-                    ? `<button class="accent-btn next-followup-btn" data-qid="${escapeHtml(q.id)}" type="button" style="margin-top:8px;">Reveal Follow-Up L${shownFollowUps + 1}</button>`
-                    : ''
-                }
-              </div>`
-            : '';
-
-        const resourcesHtml = `
-          <div class="resources-box">
-            <strong>Verified Free Study Links</strong>
-            ${q.resources
-              .filter((r) => r.isFree && isSafeHttpUrl(r.url))
-              .map(
-                (r) => `
-                <div class="resource-item">
-                  <div>
-                    <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.title)}</a>
-                    <div class="muted-text">${escapeHtml(r.creator)} • ${escapeHtml(r.type.toUpperCase())}${r.note ? ` — ${escapeHtml(r.note)}` : ''}</div>
-                  </div>
-                  <span class="meta-pill free">Free</span>
-                </div>`
-              )
-              .join('')}
-            ${bookmarks
-              .map(
-                (b) => `
-                <div class="resource-item">
-                  <div>
-                    <a href="${escapeHtml(b.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(b.title)}</a>
-                    <div class="muted-text">Personal Link${b.note ? ` — ${escapeHtml(b.note)}` : ''}</div>
-                  </div>
-                  <button class="ghost-btn remove-bm-btn" data-bmid="${escapeHtml(b.id)}" type="button">Remove</button>
-                </div>`
-              )
-              .join('')}
-            <form class="bm-form row-actions" data-qid="${escapeHtml(q.id)}" style="margin-top:10px;">
-              <input class="text-input bm-title" type="text" placeholder="My link title" style="flex:1;min-width:130px;">
-              <input class="text-input bm-url" type="url" placeholder="https://youtube.com/..." style="flex:1.4;min-width:170px;">
-              <input class="text-input bm-note" type="text" placeholder="Short note" style="flex:1;min-width:120px;">
-              <button class="ghost-btn" type="submit">+ Save Link</button>
-            </form>
-          </div>`;
+        const primaryTag = q.tags[0] || 'General';
+        const diffLabel = q.difficulty === 'senior' ? 'Senior 5–8y' : 'Mid 3–5y';
+        const metaParts = [diffLabel, q.format];
+        if (q.frequency === 'high') metaParts.push('Most Asked');
 
         return `
           <article class="question-card" data-qid="${escapeHtml(q.id)}">
             <div class="card-head">
               <div>
                 <div class="badge-row">
-                  ${q.tags.map((t) => `<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}
-                  <span class="meta-pill">${escapeHtml(q.difficulty === 'senior' ? 'Senior 5–8y' : 'Mid 3–5y')}</span>
-                  <span class="meta-pill">${escapeHtml(q.format)}</span>
-                  ${q.frequency === 'high' ? '<span class="meta-pill high">Most Asked</span>' : ''}
+                  <span class="tag-pill">${escapeHtml(primaryTag)}</span>
+                  <span class="quiet-meta">${escapeHtml(metaParts.join(' · '))}</span>
                   ${q.isCustom ? `<span class="meta-pill free">${escapeHtml(q.sourceLabel || 'Custom')}</span>` : ''}
                 </div>
                 <h3 class="question-title">${escapeHtml(q.title)}</h3>
               </div>
               <div class="mastery-pills">
-                ${(['needs-work', 'confident', 'mastered']         )
-                  .map(
-                    (st) => `
-                    <button class="mastery-btn ${status === st ? 'active' : ''}" data-qid="${escapeHtml(q.id)}" data-status="${st}" type="button">
-                      ${st === 'needs-work' ? 'Needs Work' : st === 'confident' ? 'Confident' : 'Mastered'}
-                    </button>`
-                  )
-                  .join('')}
+                ${renderMasteryPillsHtml(q.id, status)}
               </div>
             </div>
 
             <p class="question-prompt">${escapeHtml(q.question)}</p>
 
             <div class="row-actions">
-              <button class="primary-pill-btn toggle-answer-btn" data-qid="${escapeHtml(q.id)}" type="button">
-                ${isOpen ? 'Hide Answer & Resources' : 'Reveal Senior Answer & Free Links'}
+              <button class="primary-pill-btn open-study-btn" data-qid="${escapeHtml(q.id)}" type="button">
+                Study &rarr;
               </button>
-              <button class="ghost-btn ai-practice-btn" data-qid="${escapeHtml(q.id)}" type="button">Practice with AI Coach</button>
               ${
                 q.isCustom
                   ? `<button class="ghost-btn delete-custom-btn" data-qid="${escapeHtml(q.id)}" type="button">Delete Custom</button>`
                   : ''
               }
             </div>
-
-            ${
-              isOpen
-                ? `<div class="answer-drawer">
-                    <div class="compare-grid">
-                      <div class="answer-box">
-                        <strong>Senior 3–8 Yr Answer</strong>
-                        <p style="margin:6px 0 0;">${escapeHtml(q.seniorAnswer)}</p>
-                      </div>
-                      <div class="trap-box">
-                        <strong>Junior Trap / Red Flag</strong>
-                        <p style="margin:6px 0 0;">${escapeHtml(q.juniorTrap)}</p>
-                      </div>
-                    </div>
-                    ${q.codeSnippet ? `<pre class="code-block"><code>${escapeHtml(q.codeSnippet)}</code></pre>` : ''}
-                    ${followUpHtml}
-                    ${resourcesHtml}
-                  </div>`
-                : ''
-            }
           </article>`;
       })
       .join('');
+
+    renderPagination(paged.totalPages, paged.page);
+    renderStudyDrawer();
   }
 
   function renderJdMatcher()       {
@@ -2028,6 +2225,7 @@ function initApp()       {
     el.drawerOverlay.hidden = true;
     el.aiDrawer.hidden = true;
     el.cloudSyncDrawer.hidden = true;
+    el.studyDrawer.hidden = true;
   }
 
   function getActiveAiParams() {
@@ -2162,6 +2360,8 @@ function initApp()       {
   el.profileSelect.addEventListener('change', () => {
     activeProfileId = el.profileSelect.value;
     weakSpotMode = false;
+    currentPage = 1;
+    closeAllDrawers();
     renderAll();
   });
 
@@ -2175,20 +2375,32 @@ function initApp()       {
   [el.filterTag, el.filterDifficulty, el.filterFormat, el.filterMastery].forEach((sel) => {
     sel.addEventListener('change', () => {
       weakSpotMode = false;
+      currentPage = 1;
       renderArena();
     });
   });
 
-  el.searchInput.addEventListener('input', () => renderArena());
+  el.searchInput.addEventListener('input', () => {
+    currentPage = 1;
+    renderArena();
+  });
+
+  el.pageSizeSelect.addEventListener('change', () => {
+    pageSize = Number(el.pageSizeSelect.value) || 10;
+    currentPage = 1;
+    renderArena();
+  });
 
   el.drillWeakBtn.addEventListener('click', () => {
     weakSpotMode = !weakSpotMode;
+    currentPage = 1;
     el.drillWeakBtn.textContent = weakSpotMode ? 'Exit Weak-Spot Drill' : 'Drill Weak Spots';
     renderArena();
   });
 
   const resetFilters = ()       => {
     weakSpotMode = false;
+    currentPage = 1;
     el.drillWeakBtn.textContent = 'Drill Weak Spots';
     el.searchInput.value = '';
     el.filterTag.value = 'all';
@@ -2205,8 +2417,26 @@ function initApp()       {
     if (!target) return;
     el.filterTag.value = target.dataset.filterTag || 'all';
     weakSpotMode = false;
+    currentPage = 1;
     renderArena();
   });
+
+  el.paginationBar.addEventListener('click', (e) => {
+    const btn = (e.target               ).closest                   ('[data-page]');
+    if (!btn || btn.disabled) return;
+    const nextPage = Number(btn.dataset.page);
+    if (!Number.isFinite(nextPage) || nextPage < 1) return;
+    currentPage = nextPage;
+    renderArena();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  function toggleQuestionMastery(qid        , st               )       {
+    const current = store.getMasteryMap()[qid];
+    store.setMastery(qid, current === st ? 'unseen' : st);
+    renderKpisAndMeters();
+    renderArena();
+  }
 
   el.questionsContainer.addEventListener('click', (e) => {
     const node = e.target               ;
@@ -2217,43 +2447,13 @@ function initApp()       {
 
     const masteryBtn = node.closest             ('.mastery-btn');
     if (masteryBtn) {
-      const qid = masteryBtn.dataset.qid ;
-      const st = masteryBtn.dataset.status                 ;
-      const current = store.getMasteryMap()[qid];
-      store.setMastery(qid, current === st ? 'unseen' : st);
-      renderKpisAndMeters();
-      renderArena();
+      toggleQuestionMastery(masteryBtn.dataset.qid , masteryBtn.dataset.status                 );
       return;
     }
 
-    const toggleBtn = node.closest             ('.toggle-answer-btn');
-    if (toggleBtn) {
-      const qid = toggleBtn.dataset.qid ;
-      if (revealedIds.has(qid)) revealedIds.delete(qid);
-      else revealedIds.add(qid);
-      renderArena();
-      return;
-    }
-
-    const followBtn = node.closest             ('.next-followup-btn');
-    if (followBtn) {
-      const qid = followBtn.dataset.qid ;
-      followUpProgress.set(qid, (followUpProgress.get(qid) || 0) + 1);
-      renderArena();
-      return;
-    }
-
-    const removeBmBtn = node.closest             ('.remove-bm-btn');
-    if (removeBmBtn) {
-      store.removeBookmark(removeBmBtn.dataset.bmid );
-      renderArena();
-      return;
-    }
-
-    const aiBtn = node.closest             ('.ai-practice-btn');
-    if (aiBtn) {
-      const q = activeBank().find((item) => item.id === aiBtn.dataset.qid);
-      if (q) openAiDrawer(q.question, q.seniorAnswer);
+    const studyBtn = node.closest             ('.open-study-btn');
+    if (studyBtn) {
+      openStudyDrawer(studyBtn.dataset.qid );
       return;
     }
 
@@ -2266,7 +2466,64 @@ function initApp()       {
     }
   });
 
-  el.questionsContainer.addEventListener('submit', (e) => {
+  el.closeStudyDrawerBtn.addEventListener('click', closeAllDrawers);
+
+  el.studyPrevBtn.addEventListener('click', () => {
+    const prevId = el.studyPrevBtn.dataset.qid;
+    if (prevId) openStudyDrawer(prevId);
+  });
+
+  el.studyNextBtn.addEventListener('click', () => {
+    const nextId = el.studyNextBtn.dataset.qid;
+    if (nextId) openStudyDrawer(nextId);
+  });
+
+  el.studyTabAnswer.addEventListener('click', () => switchStudyTab('answer'));
+  el.studyTabFollowups.addEventListener('click', () => switchStudyTab('followups'));
+  el.studyTabLinks.addEventListener('click', () => switchStudyTab('links'));
+
+  el.studyAiCoachBtn.addEventListener('click', () => {
+    const q = activeBank().find((item) => item.id === el.studyAiCoachBtn.dataset.qid);
+    if (q) openAiDrawer(q.question, q.seniorAnswer);
+  });
+
+  el.studyDrawer.addEventListener('click', (e) => {
+    const node = e.target               ;
+
+    const masteryBtn = node.closest             ('.mastery-btn');
+    if (masteryBtn) {
+      toggleQuestionMastery(masteryBtn.dataset.qid , masteryBtn.dataset.status                 );
+      return;
+    }
+
+    const followBtn = node.closest             ('.next-followup-btn');
+    if (followBtn) {
+      const qid = followBtn.dataset.qid ;
+      followUpProgress.set(qid, (followUpProgress.get(qid) || 0) + 1);
+      renderStudyDrawer();
+      return;
+    }
+
+    if (node.closest('.toggle-bm-form-btn')) {
+      showBookmarkForm = true;
+      renderStudyDrawer();
+      return;
+    }
+
+    if (node.closest('.cancel-bm-form-btn')) {
+      showBookmarkForm = false;
+      renderStudyDrawer();
+      return;
+    }
+
+    const removeBmBtn = node.closest             ('.remove-bm-btn');
+    if (removeBmBtn) {
+      store.removeBookmark(removeBmBtn.dataset.bmid );
+      renderStudyDrawer();
+    }
+  });
+
+  el.studyDrawer.addEventListener('submit', (e) => {
     const form = (e.target               ).closest                 ('.bm-form');
     if (!form) return;
     e.preventDefault();
@@ -2279,8 +2536,9 @@ function initApp()       {
       showToast(res.error || 'Could not save link.');
       return;
     }
+    showBookmarkForm = false;
     showToast('Saved personal study link.');
-    renderArena();
+    renderStudyDrawer();
   });
 
   el.liveJobsList.addEventListener('click', (e) => {
@@ -2493,7 +2751,7 @@ function initApp()       {
   el.drawerOverlay.addEventListener('click', closeAllDrawers);
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && (!el.aiDrawer.hidden || !el.cloudSyncDrawer.hidden)) {
+    if (e.key === 'Escape' && (!el.aiDrawer.hidden || !el.cloudSyncDrawer.hidden || !el.studyDrawer.hidden)) {
       closeAllDrawers();
     }
   });

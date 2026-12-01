@@ -4,7 +4,9 @@ import {
   filterQuestions,
   computeReadinessStats,
   getWeakSpotQuestions,
-  validateQuestionBank
+  validateQuestionBank,
+  paginateItems,
+  formatAnswerPoints
 } from '../src/core/questionEngine.ts';
 import type { QuestionItem, MasteryMap } from '../src/core/types.ts';
 
@@ -160,5 +162,38 @@ describe('[HF-003, HF-004, HF-006, NF-004, EC-004] Question Engine', () => {
     assert.strictEqual(bad.valid, false);
     assert.ok(bad.errors.some((e) => e.includes('isFree')));
     assert.ok(bad.errors.some((e) => e.includes('https://')));
+  });
+
+  it('paginates questions cleanly and clamps out-of-range page numbers [HF-015 & EC-007]', () => {
+    const items = Array.from({ length: 25 }, (_, i) => i + 1);
+
+    const p1 = paginateItems(items, 1, 10);
+    assert.strictEqual(p1.page, 1);
+    assert.strictEqual(p1.totalPages, 3);
+    assert.strictEqual(p1.items.length, 10);
+    assert.strictEqual(p1.startIndex, 1);
+    assert.strictEqual(p1.endIndex, 10);
+
+    const p3 = paginateItems(items, 3, 10);
+    assert.strictEqual(p3.page, 3);
+    assert.deepStrictEqual(p3.items, [21, 22, 23, 24, 25]);
+    assert.strictEqual(p3.startIndex, 21);
+    assert.strictEqual(p3.endIndex, 25);
+
+    const clampedHigh = paginateItems(items, 99, 10);
+    assert.strictEqual(clampedHigh.page, 3);
+
+    const empty = paginateItems([], 2, 10);
+    assert.strictEqual(empty.page, 1);
+    assert.strictEqual(empty.totalPages, 1);
+    assert.deepStrictEqual(empty.items, []);
+    assert.strictEqual(empty.startIndex, 0);
+  });
+
+  it('splits numbered or multi-sentence senior answers into scannable bullet points [HF-016]', () => {
+    const numbered = 'Three fixes: (1) Traverse Dataverse lookups directly; (2) Pre-join with AddColumns(); (3) Enable Explicit Column Selection.';
+    const points = formatAnswerPoints(numbered);
+    assert.ok(points.length >= 3, `Expected >=3 bullet points, got ${points.length}`);
+    assert.ok(points.some((p) => p.includes('Traverse Dataverse lookups')));
   });
 });

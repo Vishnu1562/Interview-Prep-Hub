@@ -77,6 +77,13 @@ describe('[HF-010, EC-004, REG-001] Curated Power Platform Bank & Static Build',
       assert.ok(html.includes('id="coach-tab-settings"'), 'AI Coach drawer must have API Key settings tab');
       assert.ok(html.includes('id="coach-panel-practice"'), 'AI Coach drawer must have Practice panel');
       assert.ok(html.includes('id="coach-panel-settings"'), 'AI Coach drawer must have API Key settings panel');
+      assert.ok(html.includes('id="pagination-bar"'), 'index.html must contain pagination bar (HF-015)');
+      assert.ok(html.includes('id="study-drawer"'), 'index.html must contain Focus Study Drawer (HF-016)');
+      assert.ok(html.includes('id="study-tab-answer"'), 'Study drawer must have Answer tab');
+      assert.ok(html.includes('id="study-tab-followups"'), 'Study drawer must have Follow-Ups tab');
+      assert.ok(html.includes('id="study-tab-links"'), 'Study drawer must have Free Links tab');
+      assert.ok(html.includes('id="study-prev-btn"'), 'Study drawer must have Prev navigation button');
+      assert.ok(html.includes('id="study-next-btn"'), 'Study drawer must have Next navigation button');
       assert.strictEqual(/\{\{[A-Z0-9_]+\}\}/.test(html), false, 'index.html must not contain unreplaced placeholders');
       assert.ok(/<button[^>]*id="theme-toggle"[^>]*>[\s\S]*?<svg\b/i.test(html), '#theme-toggle must render an SVG icon instead of plain text');
 

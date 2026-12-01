@@ -106,8 +106,18 @@
         </div>
       </div>
 
-      <div class="results-meta" id="arena-results-meta"></div>
+      <div class="results-meta-row">
+        <div class="results-meta" id="arena-results-meta"></div>
+        <label class="page-size-wrap">
+          <span class="muted-text">Per page</span>
+          <select id="page-size-select" class="filter-select" style="padding:5px 10px;">
+            <option value="10" selected>10</option>
+            <option value="20">20</option>
+          </select>
+        </label>
+      </div>
       <div id="questions-container" class="cards-stack"></div>
+      <div id="pagination-bar" class="pagination-bar" hidden></div>
     </section>
 
     <!-- Tab 2: Live JD Prep Matcher -->
@@ -291,6 +301,41 @@
         </div>
         <div id="cloud-sync-status" class="muted-text" style="margin-top:6px;">Ready.</div>
       </div>
+    </div>
+  </aside>
+
+  <!-- Slide-Over Focus Study Drawer -->
+  <aside id="study-drawer" class="ai-drawer study-drawer" hidden aria-label="Focused Question Study">
+    <div class="drawer-header">
+      <div style="min-width:0;flex:1;">
+        <div id="study-badges" class="badge-row" style="margin-bottom:4px;"></div>
+        <h3 id="study-title" style="margin:0;">Question Study</h3>
+      </div>
+      <div class="row-actions" style="flex-shrink:0;">
+        <button id="study-prev-btn" class="ghost-btn" type="button" title="Previous question">← Prev</button>
+        <button id="study-next-btn" class="ghost-btn" type="button" title="Next question">Next →</button>
+        <button id="close-study-drawer-btn" class="icon-pill-btn" type="button">Close</button>
+      </div>
+    </div>
+
+    <div class="study-prompt-banner">
+      <p id="study-question-text" style="margin:0 0 10px;font-size:0.98rem;font-weight:600;"></p>
+      <div class="card-head" style="align-items:center;">
+        <div id="study-mastery-pills" class="mastery-pills"></div>
+        <button id="study-ai-coach-btn" class="ghost-btn" type="button">Practice with AI Coach</button>
+      </div>
+    </div>
+
+    <div class="drawer-tabs study-tabs" role="tablist">
+      <button id="study-tab-answer" class="drawer-tab-btn active" data-study-tab="answer" type="button">Answer</button>
+      <button id="study-tab-followups" class="drawer-tab-btn" data-study-tab="followups" type="button">Follow-Ups</button>
+      <button id="study-tab-links" class="drawer-tab-btn" data-study-tab="links" type="button">Free Links</button>
+    </div>
+
+    <div class="drawer-body">
+      <section id="study-panel-answer" class="drawer-panel active"></section>
+      <section id="study-panel-followups" class="drawer-panel"></section>
+      <section id="study-panel-links" class="drawer-panel"></section>
     </div>
   </aside>
 

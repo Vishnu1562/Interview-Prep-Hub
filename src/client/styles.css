@@ -215,26 +215,140 @@ html, body {
 .tab-panel.active { display: block; }
 
 .readiness-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
-  gap: 10px;
-  margin-bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
 }
 
-.tag-meter {
+.tag-chip {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px 12px;
+  color: var(--text);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
 }
 
-.tag-meter-top {
+.tag-chip.active {
+  background: rgba(139, 92, 246, 0.22);
+  border-color: var(--accent);
+}
+
+.tag-chip-pct {
+  font-size: 0.72rem;
+  color: var(--good);
+  font-weight: 700;
+}
+
+.results-meta-row {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.page-size-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pagination-bar {
+  margin-top: 18px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.page-btn {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 7px 12px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.page-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.quiet-meta {
   font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.question-card {
+  transition: border-color 0.15s ease;
+}
+
+.question-card:hover {
+  border-color: rgba(139, 92, 246, 0.5);
+}
+
+.study-drawer {
+  width: min(640px, 100%);
+}
+
+.study-prompt-banner {
+  padding: 14px 16px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.drawer-tabs.study-tabs {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.answer-bullets {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  line-height: 1.6;
+  font-size: 0.94rem;
+}
+
+.trap-details {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--danger);
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+
+.trap-details summary {
+  cursor: pointer;
   font-weight: 700;
-  margin-bottom: 6px;
+  font-size: 0.88rem;
+}
+
+.trap-details p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 
 .meter-track {

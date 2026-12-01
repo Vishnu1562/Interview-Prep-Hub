@@ -179,3 +179,61 @@ export function validateQuestionBank(questions: QuestionItem[]): { valid: boolea
 
   return { valid: errors.length === 0, errors };
 }
+
+export interface PaginatedResult<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+  startIndex: number;
+  endIndex: number;
+}
+
+/**
+ * Slices an array into a single page with safe page-number clamping.
+ */
+export function paginateItems<T>(items: T[], requestedPage: number, pageSize = 10): PaginatedResult<T> {
+  const safeSize = Math.max(1, Math.floor(pageSize) || 10);
+  const totalItems = items.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / safeSize));
+  const page = Math.min(totalPages, Math.max(1, Math.floor(requestedPage) || 1));
+
+  if (totalItems === 0) {
+    return { items: [], page: 1, pageSize: 1 * safeSize, totalItems: 0, totalPages: 1, startIndex: 0, endIndex: 0 };
+  }
+
+  const zeroStart = (page - 1) * safeSize;
+  const slice = items.slice(zeroStart, zeroStart + safeSize);
+  return {
+    items: slice,
+    page,
+    pageSize: safeSize,
+    totalItems,
+    totalPages,
+    startIndex: zeroStart + 1,
+    endIndex: zeroStart + slice.length
+  };
+}
+
+/**
+ * Formats a dense senior answer into clean, scannable bullet points.
+ */
+export function formatAnswerPoints(answer: string): string[] {
+  const trimmed = (answer || '').trim();
+  if (!trimmed) return [];
+
+  if (/\(\d+\)\s*/.test(trimmed)) {
+    return trimmed
+      .split(/\s*(?=\(\d+\)\s*)/)
+      .map((part) => part.replace(/^\(\d+\)\s*/, '').replace(/[;\s]+$/, '').trim())
+      .filter((part) => part.length > 0);
+  }
+
+  const sentences = trimmed
+    .split(/(?<=[.!?])\s+(?=[A-Z(])/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  return sentences.length > 0 ? sentences : [trimmed];
+}
