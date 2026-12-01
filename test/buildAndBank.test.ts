@@ -125,6 +125,8 @@ describe('[HF-010, EC-004, REG-001] Curated Power Platform Bank & Static Build',
       assert.ok(css.includes('.modal-open') && css.includes('overflow: hidden'), 'styles.css must lock background scroll with .modal-open (EC-008)');
       assert.ok(css.includes('.study-modal'), 'styles.css must define centered .study-modal layout (HF-016)');
       assert.ok(css.includes('.study-body-split'), 'styles.css must define 2-column .study-body-split layout (HF-016)');
+      assert.ok(css.includes('100dvh'), 'styles.css must use 100dvh for full-height mobile modal/drawer fit (EC-005)');
+      assert.ok(css.includes('@media (max-width: 640px)') && css.includes('.readiness-grid'), 'styles.css must customize .readiness-grid swipeable row on <=640px mobile (EC-005)');
       assert.ok(appTs.includes('modal-open'), 'app.ts must toggle .modal-open scroll lock on overlay drawers/modals (EC-008)');
 
       const cssMatch = html.match(/href="styles\.css\?v=([a-f0-9]{8})"/);

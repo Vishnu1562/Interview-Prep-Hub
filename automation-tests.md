@@ -229,10 +229,10 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 - **Final State**: Guaranteed clean, zero-paywall curated dataset.
 
 ### [EC-005] Responsive Mobile Layout & Escape Key Drawer Handling
-- **Preconditions**: Viewport `< 640px` or AI Coach / Resource modal open.
-- **Action**: User presses `Escape` or clicks backdrop overlay; inspects mobile grid stacking.
-- **Expected Result**: Modal/drawer closes cleanly; mobile layout stacks cleanly without horizontal overflow.
-- **Final State**: Smooth desktop & mobile UX.
+- **Preconditions**: Mobile viewport (`<= 640px` / `390×844`) or Study Modal / AI Coach / Cloud Sync drawer open.
+- **Action**: User swipes skill-tag chips, filters/paginates questions, opens `#study-drawer` or `#ai-coach-drawer`, scrolls, or presses `Escape` / clicks overlay.
+- **Expected Result**: Navbar controls and filter selects fit within viewport with zero horizontal page overflow (`scrollWidth <= innerWidth`); `.readiness-grid` renders as a horizontal swipeable row (`flex-wrap: nowrap; overflow-x: auto`); Study Modal expands to full-screen `100dvh` with single unified scroll (`overflow-y: auto` on `.study-body-split`), compact header, `2×2` tab grid, `>=16px` input text (no iOS zoom), and clean `Escape`/backdrop close.
+- **Final State**: Comfortable single-handed mobile UX with zero horizontal overflow or nested scroll traps.
 
 ### [EC-006] Truncated Gist Content & Stale Cached Gist ID Recovery
 - **Preconditions**: Cached `gistId` was deleted on GitHub (`404` on `PATCH`), or `GET /gists` returns `truncated: true`.
