@@ -339,7 +339,7 @@ function initApp(): void {
 
     const diffLabel = q.difficulty === 'senior' ? 'Senior 5–8y' : 'Mid 3–5y';
     el.studyBadges.innerHTML = `
-      ${q.tags.map((t) => `<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}
+      ${(q.tags || []).map((t) => `<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}
       <span class="meta-pill">${escapeHtml(diffLabel)}</span>
       <span class="meta-pill">${escapeHtml(q.format)}</span>
       ${q.frequency === 'high' ? '<span class="meta-pill high">Most Asked</span>' : ''}
@@ -347,9 +347,8 @@ function initApp(): void {
     el.studyTitle.textContent = q.title;
     el.studyQuestionText.textContent = q.question;
     el.studyMasteryPills.innerHTML = renderMasteryPillsHtml(q.id, status);
-    updateCoachKeyBadge();
 
-    const points = formatAnswerPoints(q.seniorAnswer);
+    const points = formatAnswerPoints(q.seniorAnswer || '');
     el.studyPanelAnswer.innerHTML = `
       <div class="answer-box">
         <strong>Senior 3–8 Yr Answer</strong>
@@ -360,11 +359,12 @@ function initApp(): void {
       ${q.codeSnippet ? `<pre class="code-block"><code>${escapeHtml(q.codeSnippet)}</code></pre>` : ''}
       <div class="trap-box">
         <strong>Junior Trap / Red Flag</strong>
-        <p style="margin:8px 0 0;">${escapeHtml(q.juniorTrap)}</p>
+        <p style="margin:8px 0 0;">${escapeHtml(q.juniorTrap || '')}</p>
       </div>`;
 
     const followUps = q.followUps || [];
     el.studyTabFollowups.textContent = `Follow-Ups (${followUps.length})`;
+    updateCoachKeyBadge();
     const shownFollowUps = followUpProgress.get(q.id) || 0;
     el.studyPanelFollowups.innerHTML =
       followUps.length > 0
@@ -741,10 +741,14 @@ function initApp(): void {
     const label = provider === 'groq' ? 'Groq' : provider === 'openai' ? 'OpenAI' : 'Gemini';
     const text = apiKey ? `${label} Ready` : `${label}: No Key`;
     const cls = `sync-badge ${apiKey ? 'live' : 'snapshot'}`;
-    el.coachKeyBadge.textContent = text;
-    el.coachKeyBadge.className = cls;
-    el.studyCoachKeyBadge.textContent = text;
-    el.studyCoachKeyBadge.className = cls;
+    if (el.coachKeyBadge) {
+      el.coachKeyBadge.textContent = text;
+      el.coachKeyBadge.className = cls;
+    }
+    if (el.studyCoachKeyBadge) {
+      el.studyCoachKeyBadge.textContent = text;
+      el.studyCoachKeyBadge.className = cls;
+    }
   }
 
   function switchCoachTab(tab: 'practice' | 'settings'): void {
@@ -797,16 +801,23 @@ function initApp(): void {
 
   async function syncRemote(): Promise<void> {
     el.syncBadge.textContent = 'Syncing...';
-    const result = await loadBridgeData({
-      baseUrl: bootstrap.jobBotBaseUrl,
-      fallbackProfiles: bootstrap.fallbackProfiles,
-      fallbackJobs: bootstrap.fallbackJobs
-    });
-    profiles = result.profiles;
-    jobsByProfile = result.jobsByProfile;
-    el.syncBadge.textContent = result.syncStatus === 'live' ? 'Live Synced' : 'Offline Snapshot';
-    el.syncBadge.className = `sync-badge ${result.syncStatus}`;
-    renderAll();
+    el.syncBadge.className = 'sync-badge snapshot';
+    try {
+      const result = await loadBridgeData({
+        baseUrl: bootstrap.jobBotBaseUrl,
+        fallbackProfiles: bootstrap.fallbackProfiles,
+        fallbackJobs: bootstrap.fallbackJobs,
+        timeoutMs: 2500
+      });
+      profiles = result.profiles;
+      jobsByProfile = result.jobsByProfile;
+      el.syncBadge.textContent = result.syncStatus === 'live' ? 'Live Synced' : 'Offline Snapshot';
+      el.syncBadge.className = `sync-badge ${result.syncStatus}`;
+      renderAll();
+    } catch {
+      el.syncBadge.textContent = 'Offline Snapshot';
+      el.syncBadge.className = 'sync-badge snapshot';
+    }
   }
 
   try {
@@ -1403,7 +1414,13 @@ function initApp(): void {
     activeProfileId = paramProfile;
   }
 
-  renderAll();
+  try {
+    renderAll();
+  } catch {
+    renderKpisAndMeters();
+    renderArena();
+  }
+
   void syncRemote().then(() => {
     const jobId = params.get('job');
     if (jobId) {
@@ -1418,7 +1435,10 @@ function initApp(): void {
   });
 
   if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then((reg) => reg.update().catch(() => {}))
+      .catch(() => {});
   }
 }
 

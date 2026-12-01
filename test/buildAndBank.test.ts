@@ -122,8 +122,15 @@ describe('[HF-010, EC-004, REG-001] Curated Power Platform Bank & Static Build',
       assert.ok(css.includes('.study-body-split'), 'styles.css must define 2-column .study-body-split layout (HF-016)');
       assert.ok(appTs.includes('modal-open'), 'app.ts must toggle .modal-open scroll lock on overlay drawers/modals (EC-008)');
 
+      const cssMatch = html.match(/href="styles\.css\?v=([a-f0-9]{8})"/);
+      const jsMatch = html.match(/src="app\.js\?v=([a-f0-9]{8})"/);
+      assert.ok(cssMatch && jsMatch, 'index.html must include cache-busted styles.css?v=<hash> and app.js?v=<hash> (EC-009)');
+      assert.strictEqual(cssMatch[1], jsMatch[1], 'styles.css and app.js cache-bust hashes must match (EC-009)');
+
       const sw = fs.readFileSync(path.join(tempOut, 'sw.js'), 'utf-8');
-      assert.ok(sw.includes('fetch(event.request)'), 'sw.js must use Network-First strategy');
+      assert.ok(sw.includes(cssMatch[1]), 'sw.js CACHE_NAME/assets must include matching build hash (EC-009)');
+      assert.ok(sw.includes("if (!event.request.url.startsWith(self.location.origin)) return"), 'sw.js must not intercept cross-origin fetches (EC-009)');
+      assert.ok(sw.includes('no-cache'), 'sw.js must revalidate same-origin assets with no-cache (EC-009)');
 
       // Contract check: every store.<method> call in app.ts must exist on createStorageStore
       const { createStorageStore } = await import('../src/core/storageModel.ts');

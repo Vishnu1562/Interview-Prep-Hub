@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -68,12 +69,28 @@ export function buildSite(outputDir: string = path.resolve(ROOT_DIR, 'docs')): {
   const safeBootstrapJson = JSON.stringify(bootstrapPayload).replace(/<\//g, '<\\/');
 
   const templateHtml = fs.readFileSync(path.join(ROOT_DIR, 'src/client/template.html'), 'utf-8');
-  const finalHtml = templateHtml.replace('{{BOOTSTRAP_JSON}}', safeBootstrapJson);
-
   const cssContent = fs.readFileSync(path.join(ROOT_DIR, 'src/client/styles.css'), 'utf-8');
   const faviconContent = fs.readFileSync(path.join(ROOT_DIR, 'src/client/favicon.svg'), 'utf-8');
   const manifestContent = fs.readFileSync(path.join(ROOT_DIR, 'src/client/manifest.webmanifest'), 'utf-8');
-  const swContent = fs.readFileSync(path.join(ROOT_DIR, 'src/client/sw.js'), 'utf-8');
+  const rawSwContent = fs.readFileSync(path.join(ROOT_DIR, 'src/client/sw.js'), 'utf-8');
+
+  const buildHash = crypto
+    .createHash('sha256')
+    .update(appJs)
+    .update(cssContent)
+    .update(templateHtml)
+    .digest('hex')
+    .slice(0, 8);
+
+  const finalHtml = templateHtml
+    .replace('{{BOOTSTRAP_JSON}}', safeBootstrapJson)
+    .replace('href="styles.css"', `href="styles.css?v=${buildHash}"`)
+    .replace('src="app.js"', `src="app.js?v=${buildHash}"`);
+
+  const swContent = rawSwContent
+    .replace(/interview-prep-hub-[^'"]+/g, `interview-prep-hub-${buildHash}`)
+    .replace("'./styles.css'", `'./styles.css?v=${buildHash}'`)
+    .replace("'./app.js'", `'./app.js?v=${buildHash}'`);
 
   const indexPath = path.join(outputDir, 'index.html');
   const jsPath = path.join(outputDir, 'app.js');

@@ -246,6 +246,12 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 - **Expected Result**: Root `html`/`body` gets `.modal-open` (`overflow: hidden`) while any overlay drawer/modal is open so the background list cannot scroll behind it; closing restores normal scrolling cleanly.
 - **Final State**: Zero background scroll bleed while any overlay is open.
 
+### [EC-009] Atomic Cache-Busted Assets & Same-Origin Service Worker Scope
+- **Preconditions**: Site rebuilt (`npm run build`) and deployed over GitHub Pages / static HTTP hosting where previous browser/SW caches exist.
+- **Action**: User reloads (`F5`) right after deployment; `sw.js` intercepts requests and `syncRemote()` runs.
+- **Expected Result**: Built `index.html` references versioned `styles.css?v=<hash>` and `app.js?v=<hash>` matching the build hash in `sw.js`, preventing HTML/JS version skew; `sw.js` only intercepts same-origin requests with `{ cache: 'no-cache' }` and never stalls cross-origin `Job_Bot` or AI API calls.
+- **Final State**: Zero mixed-version JS/HTML crashes on refresh; answers render cleanly and sync settles quickly.
+
 ---
 
 ## Validation Rules
@@ -259,7 +265,7 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 - `ST-002`: AI Coach request: `IDLE` -> `SUBMITTING` -> (`SUCCESS` | `ERROR`).
 
 ## Recovery / Retry
-- `RR-001`: Remote `fetch` to `profiles.json` / `jobs.json` uses timeout guard and falls back silently to bundled snapshot; user can click "Retry Sync" manually.
+- `RR-001`: Remote `fetch` to `profiles.json` / `jobs.json` uses a short (`2500ms`) timeout + `try/catch/finally` guard and offline short-circuit so it falls back silently to bundled snapshot without ever leaving `#sync-badge` stuck on `"Loading..."` or `"Syncing..."`; user can click "Sync" manually.
 - `RR-002`: Gemini AI requests start at `gemini-3.8-flash` on every click and automatically cascade through active `flash` and `pro` models from `/v1beta/models` upon `503`, `429`, `404`, `5xx`, or empty responses without persisting fallback state across clicks.
 - `RR-003`: Models returning `503`/`429` enter a temporary 2-minute in-memory cooldown so immediate follow-up clicks skip overloaded models in `0ms` and recover automatically after cooldown expiry; Gemini requests send `thinkingBudget: 0` (retrying without it if a model rejects the field with `400`) and enforce a per-model request timeout.
 

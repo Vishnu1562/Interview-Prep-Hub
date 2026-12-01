@@ -1,9 +1,9 @@
-const CACHE_NAME = 'interview-prep-hub-v15';
+const CACHE_NAME = 'interview-prep-hub-885ada5a';
 const STATIC_ASSETS = [
   './',
   './index.html',
-  './styles.css',
-  './app.js',
+  './styles.css?v=885ada5a',
+  './app.js?v=885ada5a',
   './favicon.svg',
   './manifest.webmanifest',
   './data/power-platform.json',
@@ -27,10 +27,11 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  if (!event.request.url.startsWith(self.location.origin)) return;
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((res) => {
-        if (res && res.ok && event.request.url.startsWith(self.location.origin)) {
+        if (res && res.ok) {
           const clone = res.clone();
           caches.open(CACHE_NAME).then((c) => c.put(event.request, clone));
         }

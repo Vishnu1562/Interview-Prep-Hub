@@ -37,7 +37,16 @@ export async function loadBridgeData(options: {
 }): Promise<BridgeResult> {
   const baseUrl = (options.baseUrl || DEFAULT_JOB_BOT_BASE_URL).replace(/\/?$/, '/');
   const fetchImpl = options.fetchImpl || fetch;
-  const timeoutMs = options.timeoutMs ?? 4500;
+  const timeoutMs = options.timeoutMs ?? 2500;
+
+  if (!options.fetchImpl && typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return {
+      syncStatus: 'snapshot',
+      generatedAt: options.fallbackJobs.generatedAt || options.fallbackProfiles.generatedAt,
+      profiles: options.fallbackProfiles.profiles,
+      jobsByProfile: options.fallbackJobs.jobsByProfile
+    };
+  }
 
   try {
     const [profilesPayload, jobsPayload] = await Promise.all([
