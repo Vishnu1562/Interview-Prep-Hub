@@ -945,6 +945,11 @@ async function discoverLiveFlashModels(apiKey        , fetchImpl              ) 
   }
 }
 
+function supportsZeroThinkingBudget(modelId        )          {
+  const lower = modelId.toLowerCase();
+  return lower.includes('2.5-flash');
+}
+
 async function postGeminiPayload(
   modelId        ,
   apiKey        ,
@@ -1013,12 +1018,13 @@ async function callGeminiJson   (
     options?.onProgress?.(`Asking ${modelId}...`);
 
     try {
-      let response = await postGeminiPayload(modelId, key, prompt, true, fetchImpl, timeoutMs);
+      const useZeroThinking = supportsZeroThinkingBudget(modelId);
+      let response = await postGeminiPayload(modelId, key, prompt, useZeroThinking, fetchImpl, timeoutMs);
 
-      // If older model rejects thinkingConfig with 400, retry cleanly without thinkingConfig
-      if (response.status === 400) {
+      // Retry cleanly without thinkingConfig if any model rejects it with HTTP 400 (except invalid API key errors)
+      if (useZeroThinking && response.status === 400) {
         const cloneText = await response.clone().text().catch(() => '');
-        if (/thinking/i.test(cloneText)) {
+        if (!/api[_ ]?key/i.test(cloneText)) {
           response = await postGeminiPayload(modelId, key, prompt, false, fetchImpl, timeoutMs);
         }
       }

@@ -390,4 +390,38 @@ describe('[HF-001, HF-002, HF-009, NF-001, NF-002] Bridge Loader & Gemini Coach'
     assert.strictEqual(failed.ok, false);
     assert.ok(failed.error?.includes('Tried:'), `Expected tried models summary, got: ${failed.error}`);
   });
+
+  it('retries without thinkingConfig on generic HTTP 400 INVALID_ARGUMENT and avoids sending thinkingBudget:0 to 3.x/pro models [RR-003]', async () => {
+    let sawThinkingConfigOn38 = false;
+    const mockFetch = async (url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body || '{}'));
+      if (url.includes('gemini-3.8-flash')) {
+        if (body?.generationConfig?.thinkingConfig) {
+          sawThinkingConfigOn38 = true;
+          return new Response(
+            JSON.stringify({ error: { code: 400, message: 'Request contains an invalid argument.', status: 'INVALID_ARGUMENT' } }),
+            { status: 400 }
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            candidates: [{ content: { parts: [{ text: JSON.stringify({ score: 9, strengths: ['Clean'], missingPoints: [], followUpQuestion: 'Next?' }) }] } }]
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response('{}', { status: 500 });
+    };
+
+    const res = await evaluateAnswerWithGemini({
+      apiKey: 'test-key',
+      question: 'Q',
+      seniorRubric: 'R',
+      candidateAnswer: 'Ans',
+      fetchImpl: mockFetch as typeof fetch
+    });
+
+    assert.strictEqual(res.ok, true);
+    assert.strictEqual(sawThinkingConfigOn38, false, 'Should not send unsupported thinkingBudget:0 to gemini-3.8-flash');
+  });
 });
