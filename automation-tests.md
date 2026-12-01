@@ -138,13 +138,13 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 
 ### [HF-016] Centered Focus Study Modal (2-Column Reader Layout & Prev/Next Stepper)
 - **Preconditions**: User clicks `"Study →"` on any question card.
-- **Action**: Opens centered wide `#study-drawer.study-modal` (`min(1040px, 94vw)` × `min(88vh, 860px)`) displaying a compact 1-row header (`← Prev`, `Next →`, `Close`), a left context column (`38%` on desktop: tags, readable Question prompt, mastery pills, `Practice with AI Coach`), and a full-height right reading column (`62%` on desktop) with tabs (`Answer`, `Follow-Ups`, `Free Links`, `AI Coach`).
-- **Expected Result**: Answer tab renders scannable bulleted Senior Answer (`1rem` / comfortable line-height), optional code snippet, and an expanded `Junior Trap / Red Flag` callout card directly below; bookmark form stays hidden behind `+ Add My Link` until clicked; `Escape` or overlay closes the modal cleanly.
-- **Final State**: Spacious, high-readability single-question focus workspace.
+- **Action**: Opens centered wide `#study-drawer.study-modal` (`min(1040px, 94vw)` × `min(88vh, 840px)`) displaying a compact 1-row header (`← Prev`, `Next →`, `Close`), a left context column (`38%` on desktop: tags, readable Question prompt, and mastery pills — without duplicate AI Coach button), and a full-height right reading column (`62%` on desktop) with tabs (`Answer`, `Follow-Ups`, `Free Links`, `AI Coach`).
+- **Expected Result**: Answer tab renders scannable bulleted Senior Answer (`1rem` / comfortable line-height), optional code snippet, and an expanded `Junior Trap / Red Flag` callout card directly below; bookmark form stays hidden behind `+ Add My Link` until clicked; background page scroll is locked while open; `Escape` or overlay closes the modal cleanly and restores page scroll.
+- **Final State**: Spacious, distraction-free single-question focus workspace.
 
 ### [HF-017] Inline AI Coach Practice Inside Study Modal
 - **Preconditions**: Study Modal (`#study-drawer`) is open on any question.
-- **Action**: User clicks `"Practice with AI Coach"` (`#study-ai-coach-btn`) or clicks `#study-tab-coach` (`AI Coach`).
+- **Action**: User clicks `#study-tab-coach` (`AI Coach`).
 - **Expected Result**: `#study-drawer` stays open with the Question Prompt, tags, and mastery pills visible in the left column while the right column switches to `#study-panel-coach`, allowing the user to draft an answer, run `"Evaluate My Answer"`, inspect score/strengths/missing points/follow-up, and switch freely back to `Answer`, `Follow-Ups`, or `Free Links` without losing their place.
 - **Final State**: Seamless AI mock practice alongside the study question without dismissing the Study Modal.
 
@@ -239,6 +239,12 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 - **Action**: `paginateItems(items, page, pageSize)` computes slice and page bounds.
 - **Expected Result**: Clamps `page` into `[1, Math.max(1, totalPages)]` and returns empty slice cleanly when `items.length === 0`.
 - **Final State**: Never renders blank out-of-range pages.
+
+### [EC-008] Background Page Scroll Lock While Modal or Drawer Is Open
+- **Preconditions**: Any modal or side drawer (`#study-drawer`, `#ai-coach-drawer`, `#cloud-sync-drawer`) is opened or closed.
+- **Action**: User scrolls inside or outside the active overlay; later closes the modal/drawer (`Close`, backdrop click, or `Escape`).
+- **Expected Result**: Root `html`/`body` gets `.modal-open` (`overflow: hidden`) while any overlay drawer/modal is open so the background list cannot scroll behind it; closing restores normal scrolling cleanly.
+- **Final State**: Zero background scroll bleed while any overlay is open.
 
 ---
 

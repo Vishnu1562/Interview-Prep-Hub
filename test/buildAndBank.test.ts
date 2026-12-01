@@ -85,6 +85,7 @@ describe('[HF-010, EC-004, REG-001] Curated Power Platform Bank & Static Build',
       assert.ok(html.includes('id="study-tab-followups"'), 'Study modal must have Follow-Ups tab');
       assert.ok(html.includes('id="study-tab-links"'), 'Study modal must have Free Links tab');
       assert.ok(html.includes('id="study-tab-coach"'), 'Study modal must have inline AI Coach tab (HF-017)');
+      assert.strictEqual(html.includes('id="study-ai-coach-btn"'), false, 'Study modal must not duplicate AI Coach button in left pane');
       assert.ok(html.includes('id="study-panel-coach"'), 'Study modal must have inline AI Coach panel (HF-017)');
       assert.ok(html.includes('id="study-coach-submit-btn"'), 'Study modal must have inline AI Coach submit button (HF-017)');
       assert.ok(html.includes('id="study-prev-btn"'), 'Study modal must have Prev navigation button');
@@ -116,8 +117,10 @@ describe('[HF-010, EC-004, REG-001] Curated Power Platform Bank & Static Build',
 
       const css = fs.readFileSync(result.cssPath, 'utf-8');
       assert.ok(css.includes('[hidden]') && css.includes('display: none !important'), 'styles.css must enforce [hidden] { display: none !important }');
+      assert.ok(css.includes('.modal-open') && css.includes('overflow: hidden'), 'styles.css must lock background scroll with .modal-open (EC-008)');
       assert.ok(css.includes('.study-modal'), 'styles.css must define centered .study-modal layout (HF-016)');
       assert.ok(css.includes('.study-body-split'), 'styles.css must define 2-column .study-body-split layout (HF-016)');
+      assert.ok(appTs.includes('modal-open'), 'app.ts must toggle .modal-open scroll lock on overlay drawers/modals (EC-008)');
 
       const sw = fs.readFileSync(path.join(tempOut, 'sw.js'), 'utf-8');
       assert.ok(sw.includes('fetch(event.request)'), 'sw.js must use Network-First strategy');

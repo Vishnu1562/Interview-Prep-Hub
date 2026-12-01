@@ -38,6 +38,18 @@ html, body {
   overscroll-behavior: contain;
 }
 
+html.modal-open {
+  overflow: hidden;
+}
+
+body.modal-open {
+  position: fixed;
+  left: 0;
+  right: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -543,6 +555,7 @@ html, body {
 .drawer-body {
   padding: 16px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 14px;

@@ -1662,7 +1662,6 @@ function initApp()       {
     closeStudyDrawerBtn: document.getElementById('close-study-drawer-btn')                     ,
     studyQuestionText: document.getElementById('study-question-text')               ,
     studyMasteryPills: document.getElementById('study-mastery-pills')               ,
-    studyAiCoachBtn: document.getElementById('study-ai-coach-btn')                     ,
     studyTabAnswer: document.getElementById('study-tab-answer')                     ,
     studyTabFollowups: document.getElementById('study-tab-followups')                     ,
     studyTabLinks: document.getElementById('study-tab-links')                     ,
@@ -1918,7 +1917,6 @@ function initApp()       {
     el.studyTitle.textContent = q.title;
     el.studyQuestionText.textContent = q.question;
     el.studyMasteryPills.innerHTML = renderMasteryPillsHtml(q.id, status);
-    el.studyAiCoachBtn.dataset.qid = q.id;
     updateCoachKeyBadge();
 
     const points = formatAnswerPoints(q.seniorAnswer);
@@ -2024,8 +2022,7 @@ function initApp()       {
       el.studyCoachOutput.hidden = true;
       el.studyCoachOutput.innerHTML = '';
     }
-    el.drawerOverlay.hidden = false;
-    el.studyDrawer.hidden = false;
+    revealOverlayTarget(el.studyDrawer);
     switchStudyTab(initialTab);
     renderStudyDrawer();
   }
@@ -2238,11 +2235,36 @@ function initApp()       {
             .join('');
   }
 
+  let lockedScrollY = 0;
+
+  function setPageScrollLocked(locked         )       {
+    const currentlyLocked = document.body.classList.contains('modal-open');
+    if (locked === currentlyLocked) return;
+    if (locked) {
+      lockedScrollY = window.scrollY;
+      document.documentElement.classList.add('modal-open');
+      document.body.classList.add('modal-open');
+      document.body.style.top = `-${lockedScrollY}px`;
+    } else {
+      document.documentElement.classList.remove('modal-open');
+      document.body.classList.remove('modal-open');
+      document.body.style.top = '';
+      window.scrollTo(0, lockedScrollY);
+    }
+  }
+
+  function revealOverlayTarget(targetEl             )       {
+    el.drawerOverlay.hidden = false;
+    targetEl.hidden = false;
+    setPageScrollLocked(true);
+  }
+
   function closeAllDrawers()       {
     el.drawerOverlay.hidden = true;
     el.aiDrawer.hidden = true;
     el.cloudSyncDrawer.hidden = true;
     el.studyDrawer.hidden = true;
+    setPageScrollLocked(false);
   }
 
   function getActiveAiParams() {
@@ -2316,15 +2338,13 @@ function initApp()       {
     const hasKey = Boolean(getActiveAiParams().apiKey);
     const initialTab = forceTab || (questionText || hasKey ? 'practice' : 'settings');
     switchCoachTab(initialTab);
-    el.drawerOverlay.hidden = false;
-    el.aiDrawer.hidden = false;
+    revealOverlayTarget(el.aiDrawer);
   }
 
   function openCloudDrawer()       {
     closeAllDrawers();
     el.gistTokenInput.value = store.getGistToken();
-    el.drawerOverlay.hidden = false;
-    el.cloudSyncDrawer.hidden = false;
+    revealOverlayTarget(el.cloudSyncDrawer);
   }
 
   function switchTab(tabId        )       {
@@ -2502,9 +2522,7 @@ function initApp()       {
   el.studyTabAnswer.addEventListener('click', () => switchStudyTab('answer'));
   el.studyTabFollowups.addEventListener('click', () => switchStudyTab('followups'));
   el.studyTabLinks.addEventListener('click', () => switchStudyTab('links'));
-  el.studyTabCoach.addEventListener('click', () => switchStudyTab('coach'));
-
-  el.studyAiCoachBtn.addEventListener('click', () => {
+  el.studyTabCoach.addEventListener('click', () => {
     switchStudyTab('coach');
     el.studyCoachAnswerInput.focus();
   });
