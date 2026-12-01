@@ -79,11 +79,16 @@ describe('[HF-010, EC-004, REG-001] Curated Power Platform Bank & Static Build',
       assert.ok(html.includes('id="coach-panel-settings"'), 'AI Coach drawer must have API Key settings panel');
       assert.ok(html.includes('id="pagination-bar"'), 'index.html must contain pagination bar (HF-015)');
       assert.ok(html.includes('id="study-drawer"'), 'index.html must contain Focus Study Drawer (HF-016)');
-      assert.ok(html.includes('id="study-tab-answer"'), 'Study drawer must have Answer tab');
-      assert.ok(html.includes('id="study-tab-followups"'), 'Study drawer must have Follow-Ups tab');
-      assert.ok(html.includes('id="study-tab-links"'), 'Study drawer must have Free Links tab');
-      assert.ok(html.includes('id="study-prev-btn"'), 'Study drawer must have Prev navigation button');
-      assert.ok(html.includes('id="study-next-btn"'), 'Study drawer must have Next navigation button');
+      assert.ok(html.includes('study-modal'), 'Study container must use centered study-modal layout (HF-016)');
+      assert.ok(html.includes('study-body-split'), 'Study modal must include 2-column split container (HF-016)');
+      assert.ok(html.includes('id="study-tab-answer"'), 'Study modal must have Answer tab');
+      assert.ok(html.includes('id="study-tab-followups"'), 'Study modal must have Follow-Ups tab');
+      assert.ok(html.includes('id="study-tab-links"'), 'Study modal must have Free Links tab');
+      assert.ok(html.includes('id="study-tab-coach"'), 'Study modal must have inline AI Coach tab (HF-017)');
+      assert.ok(html.includes('id="study-panel-coach"'), 'Study modal must have inline AI Coach panel (HF-017)');
+      assert.ok(html.includes('id="study-coach-submit-btn"'), 'Study modal must have inline AI Coach submit button (HF-017)');
+      assert.ok(html.includes('id="study-prev-btn"'), 'Study modal must have Prev navigation button');
+      assert.ok(html.includes('id="study-next-btn"'), 'Study modal must have Next navigation button');
       assert.strictEqual(/\{\{[A-Z0-9_]+\}\}/.test(html), false, 'index.html must not contain unreplaced placeholders');
       assert.ok(/<button[^>]*id="theme-toggle"[^>]*>[\s\S]*?<svg\b/i.test(html), '#theme-toggle must render an SVG icon instead of plain text');
 
@@ -111,6 +116,8 @@ describe('[HF-010, EC-004, REG-001] Curated Power Platform Bank & Static Build',
 
       const css = fs.readFileSync(result.cssPath, 'utf-8');
       assert.ok(css.includes('[hidden]') && css.includes('display: none !important'), 'styles.css must enforce [hidden] { display: none !important }');
+      assert.ok(css.includes('.study-modal'), 'styles.css must define centered .study-modal layout (HF-016)');
+      assert.ok(css.includes('.study-body-split'), 'styles.css must define 2-column .study-body-split layout (HF-016)');
 
       const sw = fs.readFileSync(path.join(tempOut, 'sw.js'), 'utf-8');
       assert.ok(sw.includes('fetch(event.request)'), 'sw.js must use Network-First strategy');

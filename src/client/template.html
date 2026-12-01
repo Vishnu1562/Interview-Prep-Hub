@@ -304,13 +304,10 @@
     </div>
   </aside>
 
-  <!-- Slide-Over Focus Study Drawer -->
-  <aside id="study-drawer" class="ai-drawer study-drawer" hidden aria-label="Focused Question Study">
-    <div class="drawer-header">
-      <div style="min-width:0;flex:1;">
-        <div id="study-badges" class="badge-row" style="margin-bottom:4px;"></div>
-        <h3 id="study-title" style="margin:0;">Question Study</h3>
-      </div>
+  <!-- Centered Focus Study Modal -->
+  <aside id="study-drawer" class="study-modal" hidden aria-label="Focused Question Study">
+    <div class="drawer-header study-modal-header">
+      <h3 id="study-title" style="margin:0;flex:1;min-width:0;">Question Study</h3>
       <div class="row-actions" style="flex-shrink:0;">
         <button id="study-prev-btn" class="ghost-btn" type="button" title="Previous question">← Prev</button>
         <button id="study-next-btn" class="ghost-btn" type="button" title="Next question">Next →</button>
@@ -318,24 +315,47 @@
       </div>
     </div>
 
-    <div class="study-prompt-banner">
-      <p id="study-question-text" style="margin:0 0 10px;font-size:0.98rem;font-weight:600;"></p>
-      <div class="card-head" style="align-items:center;">
-        <div id="study-mastery-pills" class="mastery-pills"></div>
-        <button id="study-ai-coach-btn" class="ghost-btn" type="button">Practice with AI Coach</button>
+    <div class="study-body-split">
+      <div class="study-context-col">
+        <div id="study-badges" class="badge-row"></div>
+        <p id="study-question-text" class="study-question-text"></p>
+        <div class="study-context-actions">
+          <div id="study-mastery-pills" class="mastery-pills"></div>
+          <button id="study-ai-coach-btn" class="accent-btn" type="button">Practice with AI Coach</button>
+        </div>
       </div>
-    </div>
 
-    <div class="drawer-tabs study-tabs" role="tablist">
-      <button id="study-tab-answer" class="drawer-tab-btn active" data-study-tab="answer" type="button">Answer</button>
-      <button id="study-tab-followups" class="drawer-tab-btn" data-study-tab="followups" type="button">Follow-Ups</button>
-      <button id="study-tab-links" class="drawer-tab-btn" data-study-tab="links" type="button">Free Links</button>
-    </div>
+      <div class="study-content-col">
+        <div class="drawer-tabs study-tabs" role="tablist">
+          <button id="study-tab-answer" class="drawer-tab-btn active" data-study-tab="answer" type="button">Answer</button>
+          <button id="study-tab-followups" class="drawer-tab-btn" data-study-tab="followups" type="button">Follow-Ups</button>
+          <button id="study-tab-links" class="drawer-tab-btn" data-study-tab="links" type="button">Free Links</button>
+          <button id="study-tab-coach" class="drawer-tab-btn" data-study-tab="coach" type="button">AI Coach</button>
+        </div>
 
-    <div class="drawer-body">
-      <section id="study-panel-answer" class="drawer-panel active"></section>
-      <section id="study-panel-followups" class="drawer-panel"></section>
-      <section id="study-panel-links" class="drawer-panel"></section>
+        <div class="drawer-body study-drawer-body">
+          <section id="study-panel-answer" class="drawer-panel active"></section>
+          <section id="study-panel-followups" class="drawer-panel"></section>
+          <section id="study-panel-links" class="drawer-panel"></section>
+          <section id="study-panel-coach" class="drawer-panel">
+            <div class="coach-box">
+              <div class="vault-header" style="margin-bottom:4px;">
+                <div class="row-actions">
+                  <strong>AI Mock Coach</strong>
+                  <span id="study-coach-key-badge" class="sync-badge snapshot">No Key</span>
+                </div>
+                <button id="study-coach-open-key-btn" class="ghost-btn" type="button">API Key Settings</button>
+              </div>
+              <label for="study-coach-answer-input">Your Spoken / Written Answer</label>
+              <textarea id="study-coach-answer-input" rows="7" class="textarea-input" placeholder="Explain your approach for the question on the left as you would in an interview..."></textarea>
+              <div class="row-actions">
+                <button id="study-coach-submit-btn" class="primary-pill-btn" type="button">Evaluate My Answer</button>
+              </div>
+            </div>
+            <div id="study-coach-output" class="coach-output" hidden></div>
+          </section>
+        </div>
+      </div>
     </div>
   </aside>
 

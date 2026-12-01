@@ -136,11 +136,17 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 - **Expected Result**: Renders compact tag chips with readiness %, displays 1 page of questions at a time (`Page 1 of N`), and resets cleanly to page `1` whenever filters or search change.
 - **Final State**: Scannable, uncluttered paginated question list.
 
-### [HF-016] Slide-Over Focus Study Drawer (3 Mini-Tabs & Prev/Next Stepper)
+### [HF-016] Centered Focus Study Modal (2-Column Reader Layout & Prev/Next Stepper)
 - **Preconditions**: User clicks `"Study →"` on any question card.
-- **Action**: Opens `#study-drawer` showing one focused question with `← Prev` / `Next →` navigation, mastery pills, and 3 mini-tabs (`Answer`, `Follow-Ups`, `Free Links`), plus collapsible Junior Trap and `+ Add My Link` toggle.
-- **Expected Result**: Displays readable bulleted Senior Answer without inline card bloat; bookmark inputs stay hidden behind `+ Add My Link` until clicked; `Escape` or overlay closes the drawer cleanly.
-- **Final State**: Focused, low-clutter single-question study experience.
+- **Action**: Opens centered wide `#study-drawer.study-modal` (`min(1040px, 94vw)` × `min(88vh, 860px)`) displaying a compact 1-row header (`← Prev`, `Next →`, `Close`), a left context column (`38%` on desktop: tags, readable Question prompt, mastery pills, `Practice with AI Coach`), and a full-height right reading column (`62%` on desktop) with tabs (`Answer`, `Follow-Ups`, `Free Links`, `AI Coach`).
+- **Expected Result**: Answer tab renders scannable bulleted Senior Answer (`1rem` / comfortable line-height), optional code snippet, and an expanded `Junior Trap / Red Flag` callout card directly below; bookmark form stays hidden behind `+ Add My Link` until clicked; `Escape` or overlay closes the modal cleanly.
+- **Final State**: Spacious, high-readability single-question focus workspace.
+
+### [HF-017] Inline AI Coach Practice Inside Study Modal
+- **Preconditions**: Study Modal (`#study-drawer`) is open on any question.
+- **Action**: User clicks `"Practice with AI Coach"` (`#study-ai-coach-btn`) or clicks `#study-tab-coach` (`AI Coach`).
+- **Expected Result**: `#study-drawer` stays open with the Question Prompt, tags, and mastery pills visible in the left column while the right column switches to `#study-panel-coach`, allowing the user to draft an answer, run `"Evaluate My Answer"`, inspect score/strengths/missing points/follow-up, and switch freely back to `Answer`, `Follow-Ups`, or `Free Links` without losing their place.
+- **Final State**: Seamless AI mock practice alongside the study question without dismissing the Study Modal.
 
 ---
 
@@ -181,6 +187,12 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 - **Action**: User clicks `"Save to Cloud"` or `"Load from Cloud"`.
 - **Expected Result**: Empty token prompts inline without making a network request; `401`/`403` displays actionable permission guidance; missing Gist on Load displays clear friendly message without touching existing `localStorage`.
 - **Final State**: Safe recovery and zero local data loss.
+
+### [NF-007] Inline Study Modal AI Coach Without API Key or Answer
+- **Preconditions**: Study Modal (`#study-drawer`) is open on `#study-tab-coach` (`AI Coach`), and no API key is saved or answer textarea is blank.
+- **Action**: User views `#study-panel-coach` or clicks `"Evaluate My Answer"`.
+- **Expected Result**: Shows provider readiness badge inline plus a `"Configure API Key"` action (which restores Study Modal context or lets the user return easily); empty answer or missing key shows clear inline validation error in `#study-coach-output` without clearing the question prompt.
+- **Final State**: Safe validation and preserved study context.
 
 ---
 

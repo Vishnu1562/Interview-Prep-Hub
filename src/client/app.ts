@@ -53,7 +53,8 @@ function initApp(): void {
   let currentPage = 1;
   let pageSize = 10;
   let activeStudyId = '';
-  let activeStudyTab: 'answer' | 'followups' | 'links' = 'answer';
+  let returnToStudyId = '';
+  let activeStudyTab: 'answer' | 'followups' | 'links' | 'coach' = 'answer';
   let showBookmarkForm = false;
   const followUpProgress = new Map<string, number>();
   let lastAiQuestions: GeminiGeneratedQuestion[] = [];
@@ -95,9 +96,16 @@ function initApp(): void {
     studyTabAnswer: document.getElementById('study-tab-answer') as HTMLButtonElement,
     studyTabFollowups: document.getElementById('study-tab-followups') as HTMLButtonElement,
     studyTabLinks: document.getElementById('study-tab-links') as HTMLButtonElement,
+    studyTabCoach: document.getElementById('study-tab-coach') as HTMLButtonElement,
     studyPanelAnswer: document.getElementById('study-panel-answer') as HTMLElement,
     studyPanelFollowups: document.getElementById('study-panel-followups') as HTMLElement,
     studyPanelLinks: document.getElementById('study-panel-links') as HTMLElement,
+    studyPanelCoach: document.getElementById('study-panel-coach') as HTMLElement,
+    studyCoachKeyBadge: document.getElementById('study-coach-key-badge') as HTMLElement,
+    studyCoachOpenKeyBtn: document.getElementById('study-coach-open-key-btn') as HTMLButtonElement,
+    studyCoachAnswerInput: document.getElementById('study-coach-answer-input') as HTMLTextAreaElement,
+    studyCoachSubmitBtn: document.getElementById('study-coach-submit-btn') as HTMLButtonElement,
+    studyCoachOutput: document.getElementById('study-coach-output') as HTMLElement,
     jdHeatmap: document.getElementById('jd-heatmap') as HTMLElement,
     liveJobsList: document.getElementById('live-jobs-list') as HTMLElement,
     customJdTitle: document.getElementById('custom-jd-title') as HTMLInputElement,
@@ -291,12 +299,13 @@ function initApp(): void {
     el.paginationBar.innerHTML = pageButtons.join('');
   }
 
-  function switchStudyTab(tab: 'answer' | 'followups' | 'links'): void {
+  function switchStudyTab(tab: 'answer' | 'followups' | 'links' | 'coach'): void {
     activeStudyTab = tab;
-    const tabs: Array<['answer' | 'followups' | 'links', HTMLButtonElement, HTMLElement]> = [
+    const tabs: Array<['answer' | 'followups' | 'links' | 'coach', HTMLButtonElement, HTMLElement]> = [
       ['answer', el.studyTabAnswer, el.studyPanelAnswer],
       ['followups', el.studyTabFollowups, el.studyPanelFollowups],
-      ['links', el.studyTabLinks, el.studyPanelLinks]
+      ['links', el.studyTabLinks, el.studyPanelLinks],
+      ['coach', el.studyTabCoach, el.studyPanelCoach]
     ];
     for (const [key, btn, panel] of tabs) {
       const isActive = key === tab;
@@ -305,6 +314,7 @@ function initApp(): void {
       panel.classList.toggle('active', isActive);
       panel.hidden = !isActive;
     }
+    if (tab === 'coach') updateCoachKeyBadge();
   }
 
   function renderStudyDrawer(): void {
@@ -339,6 +349,7 @@ function initApp(): void {
     el.studyQuestionText.textContent = q.question;
     el.studyMasteryPills.innerHTML = renderMasteryPillsHtml(q.id, status);
     el.studyAiCoachBtn.dataset.qid = q.id;
+    updateCoachKeyBadge();
 
     const points = formatAnswerPoints(q.seniorAnswer);
     el.studyPanelAnswer.innerHTML = `
@@ -349,10 +360,10 @@ function initApp(): void {
         </ul>
       </div>
       ${q.codeSnippet ? `<pre class="code-block"><code>${escapeHtml(q.codeSnippet)}</code></pre>` : ''}
-      <details class="trap-details">
-        <summary>Junior Trap / Red Flag</summary>
-        <p>${escapeHtml(q.juniorTrap)}</p>
-      </details>`;
+      <div class="trap-box">
+        <strong>Junior Trap / Red Flag</strong>
+        <p style="margin:8px 0 0;">${escapeHtml(q.juniorTrap)}</p>
+      </div>`;
 
     const followUps = q.followUps || [];
     el.studyTabFollowups.textContent = `Follow-Ups (${followUps.length})`;
@@ -433,13 +444,19 @@ function initApp(): void {
       </div>`;
   }
 
-  function openStudyDrawer(qid: string): void {
+  function openStudyDrawer(qid: string, initialTab: 'answer' | 'followups' | 'links' | 'coach' = 'answer'): void {
+    const switchedQuestion = activeStudyId !== qid;
     closeAllDrawers();
     activeStudyId = qid;
     showBookmarkForm = false;
+    if (switchedQuestion) {
+      el.studyCoachAnswerInput.value = '';
+      el.studyCoachOutput.hidden = true;
+      el.studyCoachOutput.innerHTML = '';
+    }
     el.drawerOverlay.hidden = false;
     el.studyDrawer.hidden = false;
-    switchStudyTab('answer');
+    switchStudyTab(initialTab);
     renderStudyDrawer();
   }
 
@@ -700,8 +717,12 @@ function initApp(): void {
   function updateCoachKeyBadge(): void {
     const { provider, apiKey } = getActiveAiParams();
     const label = provider === 'groq' ? 'Groq' : provider === 'openai' ? 'OpenAI' : 'Gemini';
-    el.coachKeyBadge.textContent = apiKey ? `${label} Ready` : `${label}: No Key`;
-    el.coachKeyBadge.className = `sync-badge ${apiKey ? 'live' : 'snapshot'}`;
+    const text = apiKey ? `${label} Ready` : `${label}: No Key`;
+    const cls = `sync-badge ${apiKey ? 'live' : 'snapshot'}`;
+    el.coachKeyBadge.textContent = text;
+    el.coachKeyBadge.className = cls;
+    el.studyCoachKeyBadge.textContent = text;
+    el.studyCoachKeyBadge.className = cls;
   }
 
   function switchCoachTab(tab: 'practice' | 'settings'): void {
@@ -711,7 +732,7 @@ function initApp(): void {
     el.coachPanelSettings.classList.toggle('active', tab === 'settings');
   }
 
-  function openAiDrawer(questionText = '', rubricText = ''): void {
+  function openAiDrawer(questionText = '', rubricText = '', forceTab?: 'practice' | 'settings'): void {
     closeAllDrawers();
     if (questionText) {
       el.coachQuestionInput.value = questionText;
@@ -723,7 +744,7 @@ function initApp(): void {
     syncSettingsFieldsFromConfig();
     updateCoachKeyBadge();
     const hasKey = Boolean(getActiveAiParams().apiKey);
-    const initialTab = questionText || hasKey ? 'practice' : 'settings';
+    const initialTab = forceTab || (questionText || hasKey ? 'practice' : 'settings');
     switchCoachTab(initialTab);
     el.drawerOverlay.hidden = false;
     el.aiDrawer.hidden = false;
@@ -911,10 +932,55 @@ function initApp(): void {
   el.studyTabAnswer.addEventListener('click', () => switchStudyTab('answer'));
   el.studyTabFollowups.addEventListener('click', () => switchStudyTab('followups'));
   el.studyTabLinks.addEventListener('click', () => switchStudyTab('links'));
+  el.studyTabCoach.addEventListener('click', () => switchStudyTab('coach'));
 
   el.studyAiCoachBtn.addEventListener('click', () => {
-    const q = activeBank().find((item) => item.id === el.studyAiCoachBtn.dataset.qid);
-    if (q) openAiDrawer(q.question, q.seniorAnswer);
+    switchStudyTab('coach');
+    el.studyCoachAnswerInput.focus();
+  });
+
+  el.studyCoachOpenKeyBtn.addEventListener('click', () => {
+    returnToStudyId = activeStudyId;
+    openAiDrawer('', '', 'settings');
+  });
+
+  async function runAndRenderCoachEvaluation(
+    question: string,
+    seniorRubric: string,
+    candidateAnswer: string,
+    outputEl: HTMLElement
+  ): Promise<void> {
+    const ai = getActiveAiParams();
+    outputEl.hidden = false;
+    outputEl.innerHTML = '<p class="muted-text">Evaluating answer...</p>';
+    const res = await evaluateAnswerWithAi({
+      ...ai,
+      question,
+      seniorRubric: seniorRubric || 'Evaluate depth, architecture trade-offs, security, and edge cases.',
+      candidateAnswer,
+      onProgress: (msg) => {
+        outputEl.innerHTML = `<p class="muted-text">${escapeHtml(msg)}</p>`;
+      }
+    });
+
+    if (!res.ok || !res.evaluation) {
+      outputEl.innerHTML = `<p style="color:var(--danger);margin:0;">${escapeHtml(res.error || 'Evaluation failed.')}</p>`;
+      return;
+    }
+
+    const ev = res.evaluation;
+    const modelNote = res.modelUsed ? `<span class="muted-text" style="font-size:0.78rem;"> (${escapeHtml(res.modelUsed)})</span>` : '';
+    outputEl.innerHTML = `
+      <strong>Score: ${ev.score}/10${modelNote}</strong>
+      <div><strong>Strengths:</strong><ul>${ev.strengths.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ul></div>
+      <div><strong>Missing Senior Points:</strong><ul>${ev.missingPoints.map((m) => `<li>${escapeHtml(m)}</li>`).join('')}</ul></div>
+      <div><strong>Next Follow-Up:</strong> <span class="muted-text">${escapeHtml(ev.followUpQuestion)}</span></div>`;
+  }
+
+  el.studyCoachSubmitBtn.addEventListener('click', async () => {
+    const q = activeBank().find((item) => item.id === activeStudyId);
+    if (!q) return;
+    await runAndRenderCoachEvaluation(q.question, q.seniorAnswer, el.studyCoachAnswerInput.value, el.studyCoachOutput);
   });
 
   el.studyDrawer.addEventListener('click', (e) => {
@@ -1174,14 +1240,32 @@ function initApp(): void {
     renderAll();
   });
 
-  el.openAiCoachBtn.addEventListener('click', () => openAiDrawer());
-  el.closeAiDrawerBtn.addEventListener('click', closeAllDrawers);
-  el.openCloudSyncBtn.addEventListener('click', openCloudDrawer);
+  el.openAiCoachBtn.addEventListener('click', () => {
+    returnToStudyId = '';
+    openAiDrawer();
+  });
+  el.closeAiDrawerBtn.addEventListener('click', () => {
+    if (returnToStudyId) {
+      const studyId = returnToStudyId;
+      returnToStudyId = '';
+      openStudyDrawer(studyId, 'coach');
+      return;
+    }
+    closeAllDrawers();
+  });
+  el.openCloudSyncBtn.addEventListener('click', () => {
+    returnToStudyId = '';
+    openCloudDrawer();
+  });
   el.closeCloudDrawerBtn.addEventListener('click', closeAllDrawers);
-  el.drawerOverlay.addEventListener('click', closeAllDrawers);
+  el.drawerOverlay.addEventListener('click', () => {
+    returnToStudyId = '';
+    closeAllDrawers();
+  });
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && (!el.aiDrawer.hidden || !el.cloudSyncDrawer.hidden || !el.studyDrawer.hidden)) {
+      returnToStudyId = '';
       closeAllDrawers();
     }
   });
@@ -1265,7 +1349,15 @@ function initApp(): void {
     }
     updateCoachKeyBadge();
     showToast('AI provider settings saved locally.');
-    if (getActiveAiParams().apiKey) switchCoachTab('practice');
+    if (getActiveAiParams().apiKey) {
+      if (returnToStudyId) {
+        const studyId = returnToStudyId;
+        returnToStudyId = '';
+        openStudyDrawer(studyId, 'coach');
+      } else {
+        switchCoachTab('practice');
+      }
+    }
   });
 
   el.clearGeminiKeyBtn.addEventListener('click', () => {
@@ -1279,31 +1371,12 @@ function initApp(): void {
   });
 
   el.submitCoachBtn.addEventListener('click', async () => {
-    const ai = getActiveAiParams();
-    el.coachOutput.hidden = false;
-    el.coachOutput.innerHTML = '<p class="muted-text">Evaluating answer...</p>';
-    const res = await evaluateAnswerWithAi({
-      ...ai,
-      question: el.coachQuestionInput.value,
-      seniorRubric: el.coachRubricInput.value || 'Evaluate depth, architecture trade-offs, security, and edge cases.',
-      candidateAnswer: el.coachAnswerInput.value,
-      onProgress: (msg) => {
-        el.coachOutput.innerHTML = `<p class="muted-text">${escapeHtml(msg)}</p>`;
-      }
-    });
-
-    if (!res.ok || !res.evaluation) {
-      el.coachOutput.innerHTML = `<p style="color:var(--danger);margin:0;">${escapeHtml(res.error || 'Evaluation failed.')}</p>`;
-      return;
-    }
-
-    const ev = res.evaluation;
-    const modelNote = res.modelUsed ? `<span class="muted-text" style="font-size:0.78rem;"> (${escapeHtml(res.modelUsed)})</span>` : '';
-    el.coachOutput.innerHTML = `
-      <strong>Score: ${ev.score}/10${modelNote}</strong>
-      <div><strong>Strengths:</strong><ul>${ev.strengths.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ul></div>
-      <div><strong>Missing Senior Points:</strong><ul>${ev.missingPoints.map((m) => `<li>${escapeHtml(m)}</li>`).join('')}</ul></div>
-      <div><strong>Next Follow-Up:</strong> <span class="muted-text">${escapeHtml(ev.followUpQuestion)}</span></div>`;
+    await runAndRenderCoachEvaluation(
+      el.coachQuestionInput.value,
+      el.coachRubricInput.value,
+      el.coachAnswerInput.value,
+      el.coachOutput
+    );
   });
 
   const params = new URLSearchParams(window.location.search);
