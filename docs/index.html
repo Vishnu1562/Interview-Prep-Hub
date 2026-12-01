@@ -202,7 +202,7 @@
           <h3>Gemini AI Mock Coach</h3>
           <span id="coach-key-badge" class="sync-badge snapshot">No Key</span>
         </div>
-        <p class="muted-text">Auto-cascades from Gemini 3.8 Flash if busy.</p>
+        <p class="muted-text">Supports Groq (&lt;1s free tier), OpenAI/OpenRouter, or Gemini.</p>
       </div>
       <button id="close-ai-drawer-btn" class="icon-pill-btn" type="button">Close</button>
     </div>
@@ -230,12 +230,27 @@
 
       <section id="coach-panel-settings" class="drawer-panel">
         <div class="key-box">
-          <label for="gemini-key-input">Gemini API Key (Google AI Studio)</label>
+          <label for="ai-provider-select">AI Provider</label>
+          <select id="ai-provider-select" class="filter-select">
+            <option value="groq">Groq (Free Tier, Ultra-Fast &lt;1s)</option>
+            <option value="gemini">Gemini (Google AI Studio)</option>
+            <option value="openai">OpenAI / OpenRouter / Custom</option>
+          </select>
+
+          <label id="ai-key-label" for="gemini-key-input">API Key</label>
           <p class="muted-text">Stored locally in your browser only — never sent to our servers.</p>
-          <input id="gemini-key-input" type="password" class="text-input" placeholder="AIza...">
+          <input id="gemini-key-input" type="password" class="text-input" placeholder="gsk_... or AIza...">
+
+          <div id="openai-custom-fields" class="coach-box" style="padding:0;border:none;background:transparent;" hidden>
+            <label for="openai-endpoint-input">API Endpoint URL</label>
+            <input id="openai-endpoint-input" type="url" class="text-input" placeholder="https://api.openai.com/v1/chat/completions">
+            <label for="openai-model-input">Model Name</label>
+            <input id="openai-model-input" type="text" class="text-input" placeholder="gpt-4o-mini">
+          </div>
+
           <div class="row-actions">
-            <button id="save-gemini-key-btn" class="primary-pill-btn" type="button">Save Key</button>
-            <button id="clear-gemini-key-btn" class="ghost-btn" type="button">Clear</button>
+            <button id="save-gemini-key-btn" class="primary-pill-btn" type="button">Save Settings</button>
+            <button id="clear-gemini-key-btn" class="ghost-btn" type="button">Clear Key</button>
           </div>
         </div>
       </section>

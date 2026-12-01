@@ -1,4 +1,4 @@
-const CACHE_NAME = 'interview-prep-hub-v7';
+const CACHE_NAME = 'interview-prep-hub-v8';
 const STATIC_ASSETS = [
   './',
   './index.html',

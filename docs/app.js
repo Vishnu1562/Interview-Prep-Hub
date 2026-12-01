@@ -352,6 +352,8 @@ const KEYS = {
   retros: 'iph_retros_v1',
   customQuestions: 'iph_custom_qns_v1',
   geminiKey: 'iph_gemini_key_v1',
+  aiConfig: 'iph_ai_config_v1',
+  jdAiCache: 'iph_jd_ai_cache_v1',
   gistToken: 'iph_gist_token_v1',
   gistId: 'iph_gist_id_v1',
   theme: 'iph_theme_v1',
@@ -629,6 +631,56 @@ function createStorageStore(storage              ) {
     else writeRaw(KEYS.geminiKey, trimmed);
   };
 
+  const getAiConfig = ()                => {
+    const saved = readJson                        (KEYS.aiConfig, {});
+    return {
+      provider: saved.provider === 'groq' || saved.provider === 'openai' ? saved.provider : 'gemini',
+      geminiKey: saved.geminiKey ?? getGeminiKey(),
+      groqKey: saved.groqKey || '',
+      openaiKey: saved.openaiKey || '',
+      openaiEndpoint: saved.openaiEndpoint || 'https://api.openai.com/v1/chat/completions',
+      openaiModel: saved.openaiModel || 'gpt-4o-mini'
+    };
+  };
+
+  const setAiConfig = (next                        )                => {
+    const curr = getAiConfig();
+    const merged                = {
+      provider: next.provider === 'groq' || next.provider === 'openai' || next.provider === 'gemini' ? next.provider : curr.provider,
+      geminiKey: next.geminiKey !== undefined ? next.geminiKey.trim() : curr.geminiKey,
+      groqKey: next.groqKey !== undefined ? next.groqKey.trim() : curr.groqKey,
+      openaiKey: next.openaiKey !== undefined ? next.openaiKey.trim() : curr.openaiKey,
+      openaiEndpoint: next.openaiEndpoint !== undefined ? next.openaiEndpoint.trim() : curr.openaiEndpoint,
+      openaiModel: next.openaiModel !== undefined ? next.openaiModel.trim() : curr.openaiModel
+    };
+    if (merged.geminiKey !== undefined) {
+      setGeminiKey(merged.geminiKey);
+    }
+    writeRaw(KEYS.aiConfig, JSON.stringify(merged));
+    return merged;
+  };
+
+  const getCachedJdQuestions = (cacheKey        )                                => {
+    if (!cacheKey) return null;
+    const map = readJson                                        (KEYS.jdAiCache, {});
+    return map[cacheKey] || null;
+  };
+
+  const setCachedJdQuestions = (cacheKey        , entry                        )       => {
+    if (!cacheKey) return;
+    const map = readJson                                        (KEYS.jdAiCache, {});
+    map[cacheKey] = {
+      modelUsed: entry.modelUsed,
+      questions: entry.questions,
+      cachedAt: new Date().toISOString()
+    };
+    const keys = Object.keys(map);
+    if (keys.length > 25) {
+      delete map[keys[0]];
+    }
+    writeRaw(KEYS.jdAiCache, JSON.stringify(map));
+  };
+
   const getGistToken = ()         => readRaw(KEYS.gistToken) || '';
   const setGistToken = (token        )       => {
     const trimmed = (token || '').trim();
@@ -666,6 +718,10 @@ function createStorageStore(storage              ) {
     importBackupJson,
     getGeminiKey,
     setGeminiKey,
+    getAiConfig,
+    setAiConfig,
+    getCachedJdQuestions,
+    setCachedJdQuestions,
     getGistToken,
     setGistToken,
     getGistId,
@@ -755,6 +811,13 @@ const STATIC_FALLBACK_MODELS = [
   'gemini-2.5-pro'
 ];
 const MODELS_LIST_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
+const COOLDOWN_MS = 120_000; // 2 minutes temporary skip on 503/429 models
+const DEFAULT_TIMEOUT_MS = 7_500;
+
+const modelCooldownUntil = new Map                ();
+function clearGeminiCooldowns()       {
+  modelCooldownUntil.clear();
+}
 
                             
                 
@@ -769,7 +832,6 @@ const MODELS_LIST_URL = 'https://generativelanguage.googleapis.com/v1beta/models
 function buildGenerateUrl(modelId        )         {
   return `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent`;
 }
-
 function extractJsonText(raw        )         {
   const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
   return (fenced ? fenced[1] : raw).trim();
@@ -839,12 +901,29 @@ function selectFlashModelCascade(models                    )           {
   return Array.from(new Set(filtered.map((m) => m.cleanName)));
 }
 
+async function fetchWithTimeout(
+  url        ,
+  init             ,
+  fetchImpl              ,
+  timeoutMs        
+)                    {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetchImpl(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function discoverLiveFlashModels(apiKey        , fetchImpl              )                    {
   try {
-    const res = await fetchImpl(MODELS_LIST_URL, {
-      method: 'GET',
-      headers: { 'x-goog-api-key': apiKey }
-    });
+    const res = await fetchWithTimeout(
+      MODELS_LIST_URL,
+      { method: 'GET', headers: { 'x-goog-api-key': apiKey } },
+      fetchImpl,
+      DEFAULT_TIMEOUT_MS
+    );
     if (!res.ok) return [];
     const data = (await res.json())                                   ;
     return selectFlashModelCascade(data.models || []);
@@ -853,40 +932,83 @@ async function discoverLiveFlashModels(apiKey        , fetchImpl              ) 
   }
 }
 
+async function postGeminiPayload(
+  modelId        ,
+  apiKey        ,
+  prompt        ,
+  useZeroThinking         ,
+  fetchImpl              ,
+  timeoutMs        
+)                    {
+  const generationConfig                          = {
+    responseMimeType: 'application/json',
+    temperature: 0.3
+  };
+  if (useZeroThinking) {
+    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  }
+
+  return fetchWithTimeout(
+    buildGenerateUrl(modelId),
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig
+      })
+    },
+    fetchImpl,
+    timeoutMs
+  );
+}
 async function callGeminiJson   (
   apiKey        ,
   prompt        ,
-  fetchImpl              
+  fetchImpl              ,
+  options    
+                         
+                       
+                                       
+   
 )                                                                         {
   const key = (apiKey || '').trim();
   if (!key) {
-    return { ok: false, error: 'Please add your Gemini API key in AI Coach settings first.' };
+    return { ok: false, error: 'Please add your Gemini API key in the API Key tab first.' };
   }
 
-  // Always start fresh with the primary model on every click (stateless fallback)
-  const candidateModels           = [PRIMARY_GEMINI_MODEL];
+  const nowFn = options?.nowFn ?? (() => Date.now());
+  const timeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const now = nowFn();
+
+  const isCoolingDown = (m        )          => (modelCooldownUntil.get(m) ?? 0) > now;
+
+  // Always prefer primary model unless temporarily cooling down from a recent 503/429
+  const initialCandidates = [PRIMARY_GEMINI_MODEL, ...STATIC_FALLBACK_MODELS].filter((m) => !isCoolingDown(m));
+  const candidateModels           = initialCandidates.length > 0 ? initialCandidates : [PRIMARY_GEMINI_MODEL];
   const triedSummary           = [];
   let queriedLiveModels = false;
   let lastError = 'Failed to contact Gemini API.';
 
   for (let i = 0; i < candidateModels.length; i++) {
     const modelId = candidateModels[i];
+    if (i > 0 && isCoolingDown(modelId)) continue;
+
+    options?.onProgress?.(`Asking ${modelId}...`);
 
     try {
-      const response = await fetchImpl(buildGenerateUrl(modelId), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': key
-        },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.3
-          }
-        })
-      });
+      let response = await postGeminiPayload(modelId, key, prompt, true, fetchImpl, timeoutMs);
+
+      // If older model rejects thinkingConfig with 400, retry cleanly without thinkingConfig
+      if (response.status === 400) {
+        const cloneText = await response.clone().text().catch(() => '');
+        if (/thinking/i.test(cloneText)) {
+          response = await postGeminiPayload(modelId, key, prompt, false, fetchImpl, timeoutMs);
+        }
+      }
 
       if (response.ok) {
         const payload = (await response.json())     
@@ -895,6 +1017,7 @@ async function callGeminiJson   (
         const rawText = extractNonThoughtText(payload?.candidates?.[0]?.content?.parts || []);
         if (rawText) {
           const parsed = JSON.parse(extractJsonText(rawText))     ;
+          modelCooldownUntil.delete(modelId);
           return { ok: true, data: parsed, modelUsed: modelId };
         }
         triedSummary.push(`${modelId}:empty`);
@@ -910,23 +1033,23 @@ async function callGeminiJson   (
         triedSummary.push(`${modelId}:${response.status}`);
         lastError = `Gemini API returned HTTP ${response.status}${detail}`;
 
-        // Fail fast on auth errors or non-retryable client errors
         if (!isRetryableModelIssue(response.status, detail)) {
           return { ok: false, error: lastError };
         }
+        if (response.status === 503 || response.status === 429) {
+          modelCooldownUntil.set(modelId, nowFn() + COOLDOWN_MS);
+        }
       }
     } catch (err) {
-      triedSummary.push(`${modelId}:network`);
+      const msg = err instanceof Error && err.name === 'AbortError' ? 'timeout' : 'network';
+      triedSummary.push(`${modelId}:${msg}`);
       lastError = err instanceof Error ? err.message : 'Failed to contact Gemini API.';
     }
 
-    // Expand candidate cascade dynamically from Google's active models list if needed
     if (i === candidateModels.length - 1 && !queriedLiveModels) {
       queriedLiveModels = true;
       const liveModels = await discoverLiveFlashModels(key, fetchImpl);
-      const nextModels = [...liveModels, ...STATIC_FALLBACK_MODELS].filter(
-        (m) => m && !candidateModels.includes(m)
-      );
+      const nextModels = liveModels.filter((m) => m && !candidateModels.includes(m) && !isCoolingDown(m));
       candidateModels.push(...nextModels);
     }
   }
@@ -946,6 +1069,8 @@ async function evaluateAnswerWithGemini(params
                        
                           
                            
+                       
+                                     
  )                                                                                              {
   if (!params.candidateAnswer.trim()) {
     return { ok: false, error: 'Type your answer before requesting AI feedback.' };
@@ -962,7 +1087,8 @@ async function evaluateAnswerWithGemini(params
   const res = await callGeminiJson                  (
     params.apiKey,
     prompt,
-    params.fetchImpl || fetch
+    params.fetchImpl || fetch,
+    { nowFn: params.nowFn, onProgress: params.onProgress }
   );
   if (!res.ok || !res.data) return { ok: false, error: res.error };
 
@@ -986,6 +1112,8 @@ async function generateQuestionsWithGemini(params
                    
                          
                            
+                       
+                                     
  )                                                                                                      {
   if (!params.jobDescription.trim()) {
     return { ok: false, error: 'Paste or select a job description first.' };
@@ -1002,8 +1130,203 @@ async function generateQuestionsWithGemini(params
   const res = await callGeminiJson                                          (
     params.apiKey,
     prompt,
-    params.fetchImpl || fetch
+    params.fetchImpl || fetch,
+    { nowFn: params.nowFn, onProgress: params.onProgress }
   );
+  if (!res.ok || !res.data) return { ok: false, error: res.error };
+
+  return {
+    ok: true,
+    modelUsed: res.modelUsed,
+    questions: Array.isArray(res.data.questions)
+      ? res.data.questions.map((q) => ({
+          question: String(q.question || ''),
+          focusTag: String(q.focusTag || '[Power Platform]'),
+          whatInterviewerTests: String(q.whatInterviewerTests || ''),
+          seniorAnswer: String(q.seniorAnswer || q.whatInterviewerTests || ''),
+          juniorTrap: String(q.juniorTrap || 'Giving a surface-level answer without trade-offs or security checks.')
+        }))
+      : []
+  };
+}
+
+// --- src/core/aiClient.ts ---
+const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
+const GROQ_MODELS = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
+const DEFAULT_OPENAI_ENDPOINT = 'https://api.openai.com/v1/chat/completions';
+const DEFAULT_OPENAI_MODEL = 'gpt-4o-mini';
+
+async function callOpenAiCompatibleJson   (params   
+                        
+                   
+                 
+                   
+                 
+                          
+                                     
+ )                                                                         {
+  const key = (params.apiKey || '').trim();
+  if (!key) {
+    return { ok: false, error: `Please add your ${params.providerLabel} API key in the API Key tab first.` };
+  }
+  if (!isSafeHttpUrl(params.endpoint)) {
+    return { ok: false, error: `${params.providerLabel} endpoint must start with http:// or https://.` };
+  }
+
+  let lastError = `Failed to contact ${params.providerLabel}.`;
+
+  for (const model of params.models) {
+    params.onProgress?.(`Asking ${model}...`);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10_000);
+    try {
+      const res = await params.fetchImpl(params.endpoint, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${key}`
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.3,
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: 'Return strict valid JSON matching the requested schema.' },
+            { role: 'user', content: params.prompt }
+          ]
+        })
+      });
+
+      if (res.ok) {
+        const json = (await res.json())     
+                                                              
+         ;
+        const text = json?.choices?.[0]?.message?.content || '';
+        if (text) {
+          return { ok: true, data: JSON.parse(extractJsonText(text))     , modelUsed: model };
+        }
+        lastError = `${model} returned an empty response.`;
+      } else {
+        let detail = '';
+        try {
+          const errBody = (await res.json())                                    ;
+          detail = errBody?.error?.message ? ` — ${errBody.error.message}` : '';
+        } catch {
+          // Ignore non-JSON error
+        }
+        lastError = `${params.providerLabel} returned HTTP ${res.status}${detail}`;
+        if (res.status === 401 || res.status === 403) {
+          return { ok: false, error: lastError };
+        }
+      }
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : `Failed to contact ${params.providerLabel}.`;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return { ok: false, error: lastError };
+}
+
+/**
+ * Evaluates a candidate answer using the selected AI provider (Gemini, Groq, or OpenAI-compatible).
+ */
+async function evaluateAnswerWithAi(params   
+                       
+                 
+                          
+                       
+                   
+                       
+                          
+                           
+                       
+                                     
+ )                                                                                              {
+  if (params.provider === 'gemini') {
+    return evaluateAnswerWithGemini(params);
+  }
+
+  if (!params.candidateAnswer.trim()) {
+    return { ok: false, error: 'Type your answer before requesting AI feedback.' };
+  }
+
+  const prompt = [
+    'You are a strict Microsoft Power Platform technical interviewer evaluating a candidate (3-8 years experience).',
+    `Question: ${params.question}`,
+    `Senior Rubric: ${params.seniorRubric}`,
+    `Candidate Answer: ${params.candidateAnswer}`,
+    'Return ONLY JSON with shape: { "score": number (1-10), "strengths": string[], "missingPoints": string[], "followUpQuestion": string }.'
+  ].join('\n\n');
+
+  const isGroq = params.provider === 'groq';
+  const res = await callOpenAiCompatibleJson                  ({
+    providerLabel: isGroq ? 'Groq' : 'OpenAI-compatible API',
+    endpoint: isGroq ? GROQ_ENDPOINT : (params.customEndpoint?.trim() || DEFAULT_OPENAI_ENDPOINT),
+    apiKey: params.apiKey,
+    models: isGroq ? GROQ_MODELS : [params.customModel?.trim() || DEFAULT_OPENAI_MODEL],
+    prompt,
+    fetchImpl: params.fetchImpl || fetch,
+    onProgress: params.onProgress
+  });
+
+  if (!res.ok || !res.data) return { ok: false, error: res.error };
+
+  return {
+    ok: true,
+    modelUsed: res.modelUsed,
+    evaluation: {
+      score: Number(res.data.score) || 5,
+      strengths: Array.isArray(res.data.strengths) ? res.data.strengths : [],
+      missingPoints: Array.isArray(res.data.missingPoints) ? res.data.missingPoints : [],
+      followUpQuestion: String(res.data.followUpQuestion || '')
+    }
+  };
+}
+
+/**
+ * Generates tailored JD interview questions using the selected AI provider (Gemini, Groq, or OpenAI-compatible).
+ */
+async function generateQuestionsWithAi(params   
+                       
+                 
+                          
+                       
+                   
+                         
+                           
+                       
+                                     
+ )                                                                                                      {
+  if (params.provider === 'gemini') {
+    return generateQuestionsWithGemini(params);
+  }
+
+  if (!params.jobDescription.trim()) {
+    return { ok: false, error: 'Paste or select a job description first.' };
+  }
+
+  const prompt = [
+    'You are a Microsoft Power Platform technical interviewer.',
+    `Role: ${params.jobTitle}`,
+    `Job Description: ${params.jobDescription.slice(0, 3500)}`,
+    'Generate 4 realistic mid-to-senior (3-8 yrs) interview questions tailored to this JD.',
+    'Return ONLY JSON with shape: { "questions": [{ "question": string, "focusTag": string, "whatInterviewerTests": string, "seniorAnswer": string, "juniorTrap": string }] }.'
+  ].join('\n\n');
+
+  const isGroq = params.provider === 'groq';
+  const res = await callOpenAiCompatibleJson                                          ({
+    providerLabel: isGroq ? 'Groq' : 'OpenAI-compatible API',
+    endpoint: isGroq ? GROQ_ENDPOINT : (params.customEndpoint?.trim() || DEFAULT_OPENAI_ENDPOINT),
+    apiKey: params.apiKey,
+    models: isGroq ? GROQ_MODELS : [params.customModel?.trim() || DEFAULT_OPENAI_MODEL],
+    prompt,
+    fetchImpl: params.fetchImpl || fetch,
+    onProgress: params.onProgress
+  });
+
   if (!res.ok || !res.data) return { ok: false, error: res.error };
 
   return {
@@ -1223,6 +1546,7 @@ function initApp()       {
   const revealedIds = new Set        ();
   const followUpProgress = new Map                ();
   let lastAiQuestions                            = [];
+  let selectedJobId = '';
 
   const el = {
     syncBadge: document.getElementById('sync-badge')               ,
@@ -1283,6 +1607,11 @@ function initApp()       {
     cloudSyncStatus: document.getElementById('cloud-sync-status')               ,
     drawerOverlay: document.getElementById('drawer-overlay')               ,
     aiDrawer: document.getElementById('ai-coach-drawer')               ,
+    aiProviderSelect: document.getElementById('ai-provider-select')                     ,
+    aiKeyLabel: document.getElementById('ai-key-label')               ,
+    openaiCustomFields: document.getElementById('openai-custom-fields')               ,
+    openaiEndpointInput: document.getElementById('openai-endpoint-input')                    ,
+    openaiModelInput: document.getElementById('openai-model-input')                    ,
     geminiKeyInput: document.getElementById('gemini-key-input')                    ,
     saveGeminiKeyBtn: document.getElementById('save-gemini-key-btn')                     ,
     clearGeminiKeyBtn: document.getElementById('clear-gemini-key-btn')                     ,
@@ -1682,10 +2011,50 @@ function initApp()       {
     el.cloudSyncDrawer.hidden = true;
   }
 
+  function getActiveAiParams() {
+    const cfg = store.getAiConfig();
+    const provider = cfg.provider;
+    const apiKey =
+      provider === 'groq'
+        ? cfg.groqKey || ''
+        : provider === 'openai'
+          ? cfg.openaiKey || ''
+          : cfg.geminiKey || '';
+    return {
+      provider,
+      apiKey,
+      customEndpoint: cfg.openaiEndpoint,
+      customModel: cfg.openaiModel
+    };
+  }
+
+  function syncSettingsFieldsFromConfig(overrideProvider             )       {
+    const cfg = store.getAiConfig();
+    const p = overrideProvider || cfg.provider;
+    el.aiProviderSelect.value = p;
+    el.openaiCustomFields.hidden = p !== 'openai';
+    if (p === 'groq') {
+      el.aiKeyLabel.textContent = 'Groq API Key (console.groq.com)';
+      el.geminiKeyInput.placeholder = 'gsk_...';
+      el.geminiKeyInput.value = cfg.groqKey || '';
+    } else if (p === 'openai') {
+      el.aiKeyLabel.textContent = 'OpenAI / OpenRouter API Key';
+      el.geminiKeyInput.placeholder = 'sk-...';
+      el.geminiKeyInput.value = cfg.openaiKey || '';
+      el.openaiEndpointInput.value = cfg.openaiEndpoint || 'https://api.openai.com/v1/chat/completions';
+      el.openaiModelInput.value = cfg.openaiModel || 'gpt-4o-mini';
+    } else {
+      el.aiKeyLabel.textContent = 'Gemini API Key (Google AI Studio)';
+      el.geminiKeyInput.placeholder = 'AIza...';
+      el.geminiKeyInput.value = cfg.geminiKey || '';
+    }
+  }
+
   function updateCoachKeyBadge()       {
-    const hasKey = Boolean(store.getGeminiKey());
-    el.coachKeyBadge.textContent = hasKey ? 'Key Saved' : 'No Key';
-    el.coachKeyBadge.className = `sync-badge ${hasKey ? 'live' : 'snapshot'}`;
+    const { provider, apiKey } = getActiveAiParams();
+    const label = provider === 'groq' ? 'Groq' : provider === 'openai' ? 'OpenAI' : 'Gemini';
+    el.coachKeyBadge.textContent = apiKey ? `${label} Ready` : `${label}: No Key`;
+    el.coachKeyBadge.className = `sync-badge ${apiKey ? 'live' : 'snapshot'}`;
   }
 
   function switchCoachTab(tab                         )       {
@@ -1704,9 +2073,10 @@ function initApp()       {
       el.coachOutput.innerHTML = '';
     }
     if (rubricText) el.coachRubricInput.value = rubricText;
-    el.geminiKeyInput.value = store.getGeminiKey();
+    syncSettingsFieldsFromConfig();
     updateCoachKeyBadge();
-    const initialTab = questionText || store.getGeminiKey() ? 'practice' : 'settings';
+    const hasKey = Boolean(getActiveAiParams().apiKey);
+    const initialTab = questionText || hasKey ? 'practice' : 'settings';
     switchCoachTab(initialTab);
     el.drawerOverlay.hidden = false;
     el.aiDrawer.hidden = false;
@@ -1899,37 +2269,30 @@ function initApp()       {
     if (!btn) return;
     const job = activeJobs().find((j) => j.id === btn.dataset.jobid);
     if (!job) return;
+    selectedJobId = job.id;
     el.customJdTitle.value = `${job.title} @ ${job.company}`;
     el.customJdText.value = job.description || job.title;
     runJdAnalysis(job.title, job.description, job.tags);
   });
 
   el.analyzeJdBtn.addEventListener('click', () => {
+    selectedJobId = '';
     runJdAnalysis(el.customJdTitle.value, el.customJdText.value);
   });
 
-  el.aiGenerateJdBtn.addEventListener('click', async () => {
-    const key = store.getGeminiKey();
-    if (!key) {
-      openAiDrawer();
-      showToast('Save your Gemini API key first.');
-      return;
-    }
-    el.jdMatchResults.innerHTML = '<p class="muted-text">Generating tailored interview questions with Gemini...</p>';
-    const res = await generateQuestionsWithGemini({
-      apiKey: key,
-      jobTitle: el.customJdTitle.value || activeProfile().name,
-      jobDescription: el.customJdText.value
-    });
-    if (!res.ok) {
-      el.jdMatchResults.innerHTML = `<p class="muted-text" style="color:var(--danger);">${escapeHtml(res.error || 'Failed')}</p>`;
-      return;
-    }
-    lastAiQuestions = res.questions || [];
-    const modelNote = res.modelUsed ? `<p class="muted-text" style="margin-bottom:8px;">Generated via <strong>${escapeHtml(res.modelUsed)}</strong></p>` : '';
+  function renderAiJdQuestions(questions                           , modelUsed         , fromCache = false)       {
+    lastAiQuestions = questions;
+    const badgeText = fromCache
+      ? `Instant Cache${modelUsed ? ` (${escapeHtml(modelUsed)})` : ''}`
+      : modelUsed
+        ? `Generated via ${escapeHtml(modelUsed)}`
+        : 'Generated';
     el.jdMatchResults.innerHTML = `
-      <h3>AI-Generated JD Practice Questions</h3>
-      ${modelNote}
+      <div class="vault-header">
+        <h3>AI-Generated JD Practice Questions</h3>
+        <button id="regen-ai-jd-btn" class="ghost-btn" type="button">Regenerate</button>
+      </div>
+      <p class="muted-text" style="margin-bottom:8px;"><strong>${badgeText}</strong></p>
       <div class="cards-stack">
         ${lastAiQuestions
           .map(
@@ -1946,9 +2309,57 @@ function initApp()       {
           )
           .join('')}
       </div>`;
+  }
+
+  async function triggerAiJdGeneration(forceRefresh = false)                {
+    const ai = getActiveAiParams();
+    if (!ai.apiKey) {
+      openAiDrawer();
+      switchCoachTab('settings');
+      showToast('Save an AI API key first (Groq or Gemini).');
+      return;
+    }
+
+    const title = el.customJdTitle.value || activeProfile().name;
+    const desc = el.customJdText.value;
+    const cacheKey = selectedJobId || `custom:${title.trim()}::${desc.trim().slice(0, 180)}`;
+
+    if (!forceRefresh) {
+      const cached = store.getCachedJdQuestions(cacheKey);
+      if (cached && cached.questions.length > 0) {
+        renderAiJdQuestions(cached.questions, cached.modelUsed, true);
+        return;
+      }
+    }
+
+    el.jdMatchResults.innerHTML = `<p class="muted-text">Generating tailored interview questions...</p>`;
+    const res = await generateQuestionsWithAi({
+      ...ai,
+      jobTitle: title,
+      jobDescription: desc,
+      onProgress: (msg) => {
+        el.jdMatchResults.innerHTML = `<p class="muted-text">${escapeHtml(msg)}</p>`;
+      }
+    });
+    if (!res.ok) {
+      el.jdMatchResults.innerHTML = `<p class="muted-text" style="color:var(--danger);">${escapeHtml(res.error || 'Failed')}</p>`;
+      return;
+    }
+    const questions = res.questions || [];
+    store.setCachedJdQuestions(cacheKey, { modelUsed: res.modelUsed, questions });
+    renderAiJdQuestions(questions, res.modelUsed, false);
+  }
+
+  el.aiGenerateJdBtn.addEventListener('click', () => {
+    void triggerAiJdGeneration(false);
   });
 
   el.jdMatchResults.addEventListener('click', (e) => {
+    const regenBtn = (e.target               ).closest             ('#regen-ai-jd-btn');
+    if (regenBtn) {
+      void triggerAiJdGeneration(true);
+      return;
+    }
     const btn = (e.target               ).closest             ('.promote-ai-btn');
     if (!btn) return;
     const item = lastAiQuestions[Number(btn.dataset.aiIdx)];
@@ -2123,28 +2534,55 @@ function initApp()       {
   el.coachTabPractice.addEventListener('click', () => switchCoachTab('practice'));
   el.coachTabSettings.addEventListener('click', () => switchCoachTab('settings'));
 
-  el.saveGeminiKeyBtn.addEventListener('click', () => {
-    store.setGeminiKey(el.geminiKeyInput.value);
+  el.aiProviderSelect.addEventListener('change', () => {
+    const nextProvider = el.aiProviderSelect.value              ;
+    store.setAiConfig({ provider: nextProvider });
+    syncSettingsFieldsFromConfig(nextProvider);
     updateCoachKeyBadge();
-    showToast('Gemini API key saved to browser localStorage.');
-    if (store.getGeminiKey()) switchCoachTab('practice');
+  });
+
+  el.saveGeminiKeyBtn.addEventListener('click', () => {
+    const p = el.aiProviderSelect.value              ;
+    const val = el.geminiKeyInput.value;
+    if (p === 'groq') {
+      store.setAiConfig({ provider: 'groq', groqKey: val });
+    } else if (p === 'openai') {
+      store.setAiConfig({
+        provider: 'openai',
+        openaiKey: val,
+        openaiEndpoint: el.openaiEndpointInput.value,
+        openaiModel: el.openaiModelInput.value
+      });
+    } else {
+      store.setAiConfig({ provider: 'gemini', geminiKey: val });
+    }
+    updateCoachKeyBadge();
+    showToast('AI provider settings saved locally.');
+    if (getActiveAiParams().apiKey) switchCoachTab('practice');
   });
 
   el.clearGeminiKeyBtn.addEventListener('click', () => {
-    store.setGeminiKey('');
+    const p = el.aiProviderSelect.value              ;
+    if (p === 'groq') store.setAiConfig({ groqKey: '' });
+    else if (p === 'openai') store.setAiConfig({ openaiKey: '' });
+    else store.setAiConfig({ geminiKey: '' });
     el.geminiKeyInput.value = '';
     updateCoachKeyBadge();
-    showToast('Gemini API key cleared.');
+    showToast('API key cleared.');
   });
 
   el.submitCoachBtn.addEventListener('click', async () => {
+    const ai = getActiveAiParams();
     el.coachOutput.hidden = false;
-    el.coachOutput.innerHTML = '<p class="muted-text">Evaluating answer with Gemini...</p>';
-    const res = await evaluateAnswerWithGemini({
-      apiKey: store.getGeminiKey(),
+    el.coachOutput.innerHTML = '<p class="muted-text">Evaluating answer...</p>';
+    const res = await evaluateAnswerWithAi({
+      ...ai,
       question: el.coachQuestionInput.value,
       seniorRubric: el.coachRubricInput.value || 'Evaluate depth, architecture trade-offs, security, and edge cases.',
-      candidateAnswer: el.coachAnswerInput.value
+      candidateAnswer: el.coachAnswerInput.value,
+      onProgress: (msg) => {
+        el.coachOutput.innerHTML = `<p class="muted-text">${escapeHtml(msg)}</p>`;
+      }
     });
 
     if (!res.ok || !res.evaluation) {

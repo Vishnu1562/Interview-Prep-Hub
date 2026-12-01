@@ -1,5 +1,6 @@
 import type {
   DifficultyLevel,
+  GeminiGeneratedQuestion,
   MasteryMap,
   MasteryStatus,
   PersonalBookmark,
@@ -21,11 +22,28 @@ const KEYS = {
   retros: 'iph_retros_v1',
   customQuestions: 'iph_custom_qns_v1',
   geminiKey: 'iph_gemini_key_v1',
+  aiConfig: 'iph_ai_config_v1',
+  jdAiCache: 'iph_jd_ai_cache_v1',
   gistToken: 'iph_gist_token_v1',
   gistId: 'iph_gist_id_v1',
   theme: 'iph_theme_v1',
   bridgeUrl: 'iph_bridge_url_v1'
 };
+
+export interface AiConfigState {
+  provider: 'gemini' | 'groq' | 'openai';
+  geminiKey?: string;
+  groqKey?: string;
+  openaiKey?: string;
+  openaiEndpoint?: string;
+  openaiModel?: string;
+}
+
+export interface CachedJdQuestionsEntry {
+  modelUsed?: string;
+  questions: GeminiGeneratedQuestion[];
+  cachedAt?: string;
+}
 
 export interface BackupPayload {
   version: number;
@@ -308,6 +326,56 @@ export function createStorageStore(storage?: StorageLike) {
     else writeRaw(KEYS.geminiKey, trimmed);
   };
 
+  const getAiConfig = (): AiConfigState => {
+    const saved = readJson<Partial<AiConfigState>>(KEYS.aiConfig, {});
+    return {
+      provider: saved.provider === 'groq' || saved.provider === 'openai' ? saved.provider : 'gemini',
+      geminiKey: saved.geminiKey ?? getGeminiKey(),
+      groqKey: saved.groqKey || '',
+      openaiKey: saved.openaiKey || '',
+      openaiEndpoint: saved.openaiEndpoint || 'https://api.openai.com/v1/chat/completions',
+      openaiModel: saved.openaiModel || 'gpt-4o-mini'
+    };
+  };
+
+  const setAiConfig = (next: Partial<AiConfigState>): AiConfigState => {
+    const curr = getAiConfig();
+    const merged: AiConfigState = {
+      provider: next.provider === 'groq' || next.provider === 'openai' || next.provider === 'gemini' ? next.provider : curr.provider,
+      geminiKey: next.geminiKey !== undefined ? next.geminiKey.trim() : curr.geminiKey,
+      groqKey: next.groqKey !== undefined ? next.groqKey.trim() : curr.groqKey,
+      openaiKey: next.openaiKey !== undefined ? next.openaiKey.trim() : curr.openaiKey,
+      openaiEndpoint: next.openaiEndpoint !== undefined ? next.openaiEndpoint.trim() : curr.openaiEndpoint,
+      openaiModel: next.openaiModel !== undefined ? next.openaiModel.trim() : curr.openaiModel
+    };
+    if (merged.geminiKey !== undefined) {
+      setGeminiKey(merged.geminiKey);
+    }
+    writeRaw(KEYS.aiConfig, JSON.stringify(merged));
+    return merged;
+  };
+
+  const getCachedJdQuestions = (cacheKey: string): CachedJdQuestionsEntry | null => {
+    if (!cacheKey) return null;
+    const map = readJson<Record<string, CachedJdQuestionsEntry>>(KEYS.jdAiCache, {});
+    return map[cacheKey] || null;
+  };
+
+  const setCachedJdQuestions = (cacheKey: string, entry: CachedJdQuestionsEntry): void => {
+    if (!cacheKey) return;
+    const map = readJson<Record<string, CachedJdQuestionsEntry>>(KEYS.jdAiCache, {});
+    map[cacheKey] = {
+      modelUsed: entry.modelUsed,
+      questions: entry.questions,
+      cachedAt: new Date().toISOString()
+    };
+    const keys = Object.keys(map);
+    if (keys.length > 25) {
+      delete map[keys[0]];
+    }
+    writeRaw(KEYS.jdAiCache, JSON.stringify(map));
+  };
+
   const getGistToken = (): string => readRaw(KEYS.gistToken) || '';
   const setGistToken = (token: string): void => {
     const trimmed = (token || '').trim();
@@ -345,6 +413,10 @@ export function createStorageStore(storage?: StorageLike) {
     importBackupJson,
     getGeminiKey,
     setGeminiKey,
+    getAiConfig,
+    setAiConfig,
+    getCachedJdQuestions,
+    setCachedJdQuestions,
     getGistToken,
     setGistToken,
     getGistId,

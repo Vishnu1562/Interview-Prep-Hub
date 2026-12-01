@@ -8,6 +8,14 @@ const STATIC_FALLBACK_MODELS = [
   'gemini-2.5-pro'
 ];
 const MODELS_LIST_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
+const COOLDOWN_MS = 120_000; // 2 minutes temporary skip on 503/429 models
+const DEFAULT_TIMEOUT_MS = 7_500;
+
+const modelCooldownUntil = new Map<string, number>();
+
+export function clearGeminiCooldowns(): void {
+  modelCooldownUntil.clear();
+}
 
 interface GeminiModelEntry {
   name?: string;
@@ -23,7 +31,7 @@ function buildGenerateUrl(modelId: string): string {
   return `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent`;
 }
 
-function extractJsonText(raw: string): string {
+export function extractJsonText(raw: string): string {
   const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
   return (fenced ? fenced[1] : raw).trim();
 }
@@ -92,12 +100,29 @@ export function selectFlashModelCascade(models: GeminiModelEntry[]): string[] {
   return Array.from(new Set(filtered.map((m) => m.cleanName)));
 }
 
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  fetchImpl: typeof fetch,
+  timeoutMs: number
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetchImpl(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function discoverLiveFlashModels(apiKey: string, fetchImpl: typeof fetch): Promise<string[]> {
   try {
-    const res = await fetchImpl(MODELS_LIST_URL, {
-      method: 'GET',
-      headers: { 'x-goog-api-key': apiKey }
-    });
+    const res = await fetchWithTimeout(
+      MODELS_LIST_URL,
+      { method: 'GET', headers: { 'x-goog-api-key': apiKey } },
+      fetchImpl,
+      DEFAULT_TIMEOUT_MS
+    );
     if (!res.ok) return [];
     const data = (await res.json()) as { models?: GeminiModelEntry[] };
     return selectFlashModelCascade(data.models || []);
@@ -106,40 +131,84 @@ async function discoverLiveFlashModels(apiKey: string, fetchImpl: typeof fetch):
   }
 }
 
-async function callGeminiJson<T>(
+async function postGeminiPayload(
+  modelId: string,
   apiKey: string,
   prompt: string,
-  fetchImpl: typeof fetch
+  useZeroThinking: boolean,
+  fetchImpl: typeof fetch,
+  timeoutMs: number
+): Promise<Response> {
+  const generationConfig: Record<string, unknown> = {
+    responseMimeType: 'application/json',
+    temperature: 0.3
+  };
+  if (useZeroThinking) {
+    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  }
+
+  return fetchWithTimeout(
+    buildGenerateUrl(modelId),
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig
+      })
+    },
+    fetchImpl,
+    timeoutMs
+  );
+}
+
+export async function callGeminiJson<T>(
+  apiKey: string,
+  prompt: string,
+  fetchImpl: typeof fetch,
+  options?: {
+    nowFn?: () => number;
+    timeoutMs?: number;
+    onProgress?: (msg: string) => void;
+  }
 ): Promise<{ ok: boolean; data?: T; modelUsed?: string; error?: string }> {
   const key = (apiKey || '').trim();
   if (!key) {
-    return { ok: false, error: 'Please add your Gemini API key in AI Coach settings first.' };
+    return { ok: false, error: 'Please add your Gemini API key in the API Key tab first.' };
   }
 
-  // Always start fresh with the primary model on every click (stateless fallback)
-  const candidateModels: string[] = [PRIMARY_GEMINI_MODEL];
+  const nowFn = options?.nowFn ?? (() => Date.now());
+  const timeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const now = nowFn();
+
+  const isCoolingDown = (m: string): boolean => (modelCooldownUntil.get(m) ?? 0) > now;
+
+  // Always prefer primary model unless temporarily cooling down from a recent 503/429
+  const initialCandidates = [PRIMARY_GEMINI_MODEL, ...STATIC_FALLBACK_MODELS].filter((m) => !isCoolingDown(m));
+  const candidateModels: string[] = initialCandidates.length > 0 ? initialCandidates : [PRIMARY_GEMINI_MODEL];
   const triedSummary: string[] = [];
   let queriedLiveModels = false;
   let lastError = 'Failed to contact Gemini API.';
 
   for (let i = 0; i < candidateModels.length; i++) {
     const modelId = candidateModels[i];
+    if (i > 0 && isCoolingDown(modelId)) continue;
+
+    options?.onProgress?.(`Asking ${modelId}...`);
 
     try {
-      const response = await fetchImpl(buildGenerateUrl(modelId), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': key
-        },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.3
-          }
-        })
-      });
+      let response = await postGeminiPayload(modelId, key, prompt, true, fetchImpl, timeoutMs);
+
+      // If older model rejects thinkingConfig with 400, retry cleanly without thinkingConfig
+      if (response.status === 400) {
+        const cloneText = await response.clone().text().catch(() => '');
+        if (/thinking/i.test(cloneText)) {
+          response = await postGeminiPayload(modelId, key, prompt, false, fetchImpl, timeoutMs);
+        }
+      }
 
       if (response.ok) {
         const payload = (await response.json()) as {
@@ -148,6 +217,7 @@ async function callGeminiJson<T>(
         const rawText = extractNonThoughtText(payload?.candidates?.[0]?.content?.parts || []);
         if (rawText) {
           const parsed = JSON.parse(extractJsonText(rawText)) as T;
+          modelCooldownUntil.delete(modelId);
           return { ok: true, data: parsed, modelUsed: modelId };
         }
         triedSummary.push(`${modelId}:empty`);
@@ -163,23 +233,23 @@ async function callGeminiJson<T>(
         triedSummary.push(`${modelId}:${response.status}`);
         lastError = `Gemini API returned HTTP ${response.status}${detail}`;
 
-        // Fail fast on auth errors or non-retryable client errors
         if (!isRetryableModelIssue(response.status, detail)) {
           return { ok: false, error: lastError };
         }
+        if (response.status === 503 || response.status === 429) {
+          modelCooldownUntil.set(modelId, nowFn() + COOLDOWN_MS);
+        }
       }
     } catch (err) {
-      triedSummary.push(`${modelId}:network`);
+      const msg = err instanceof Error && err.name === 'AbortError' ? 'timeout' : 'network';
+      triedSummary.push(`${modelId}:${msg}`);
       lastError = err instanceof Error ? err.message : 'Failed to contact Gemini API.';
     }
 
-    // Expand candidate cascade dynamically from Google's active models list if needed
     if (i === candidateModels.length - 1 && !queriedLiveModels) {
       queriedLiveModels = true;
       const liveModels = await discoverLiveFlashModels(key, fetchImpl);
-      const nextModels = [...liveModels, ...STATIC_FALLBACK_MODELS].filter(
-        (m) => m && !candidateModels.includes(m)
-      );
+      const nextModels = liveModels.filter((m) => m && !candidateModels.includes(m) && !isCoolingDown(m));
       candidateModels.push(...nextModels);
     }
   }
@@ -199,6 +269,8 @@ export async function evaluateAnswerWithGemini(params: {
   seniorRubric: string;
   candidateAnswer: string;
   fetchImpl?: typeof fetch;
+  nowFn?: () => number;
+  onProgress?: (msg: string) => void;
 }): Promise<{ ok: boolean; evaluation?: GeminiEvaluation; modelUsed?: string; error?: string }> {
   if (!params.candidateAnswer.trim()) {
     return { ok: false, error: 'Type your answer before requesting AI feedback.' };
@@ -215,7 +287,8 @@ export async function evaluateAnswerWithGemini(params: {
   const res = await callGeminiJson<GeminiEvaluation>(
     params.apiKey,
     prompt,
-    params.fetchImpl || fetch
+    params.fetchImpl || fetch,
+    { nowFn: params.nowFn, onProgress: params.onProgress }
   );
   if (!res.ok || !res.data) return { ok: false, error: res.error };
 
@@ -239,6 +312,8 @@ export async function generateQuestionsWithGemini(params: {
   jobTitle: string;
   jobDescription: string;
   fetchImpl?: typeof fetch;
+  nowFn?: () => number;
+  onProgress?: (msg: string) => void;
 }): Promise<{ ok: boolean; questions?: GeminiGeneratedQuestion[]; modelUsed?: string; error?: string }> {
   if (!params.jobDescription.trim()) {
     return { ok: false, error: 'Paste or select a job description first.' };
@@ -255,7 +330,8 @@ export async function generateQuestionsWithGemini(params: {
   const res = await callGeminiJson<{ questions: GeminiGeneratedQuestion[] }>(
     params.apiKey,
     prompt,
-    params.fetchImpl || fetch
+    params.fetchImpl || fetch,
+    { nowFn: params.nowFn, onProgress: params.onProgress }
   );
   if (!res.ok || !res.data) return { ok: false, error: res.error };
 

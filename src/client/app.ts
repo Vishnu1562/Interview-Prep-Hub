@@ -18,9 +18,10 @@ import { computeTagDemandHeatmap, matchJobToQuestions } from '../core/jdMatcher.
 import { createStorageStore } from '../core/storageModel.ts';
 import { loadBridgeData } from '../core/bridgeLoader.ts';
 import {
-  evaluateAnswerWithGemini,
-  generateQuestionsWithGemini
-} from '../core/geminiClient.ts';
+  evaluateAnswerWithAi,
+  generateQuestionsWithAi,
+  type AiProvider
+} from '../core/aiClient.ts';
 import {
   saveBackupToGist,
   loadBackupFromGist
@@ -50,6 +51,7 @@ function initApp(): void {
   const revealedIds = new Set<string>();
   const followUpProgress = new Map<string, number>();
   let lastAiQuestions: GeminiGeneratedQuestion[] = [];
+  let selectedJobId = '';
 
   const el = {
     syncBadge: document.getElementById('sync-badge') as HTMLElement,
@@ -110,6 +112,11 @@ function initApp(): void {
     cloudSyncStatus: document.getElementById('cloud-sync-status') as HTMLElement,
     drawerOverlay: document.getElementById('drawer-overlay') as HTMLElement,
     aiDrawer: document.getElementById('ai-coach-drawer') as HTMLElement,
+    aiProviderSelect: document.getElementById('ai-provider-select') as HTMLSelectElement,
+    aiKeyLabel: document.getElementById('ai-key-label') as HTMLElement,
+    openaiCustomFields: document.getElementById('openai-custom-fields') as HTMLElement,
+    openaiEndpointInput: document.getElementById('openai-endpoint-input') as HTMLInputElement,
+    openaiModelInput: document.getElementById('openai-model-input') as HTMLInputElement,
     geminiKeyInput: document.getElementById('gemini-key-input') as HTMLInputElement,
     saveGeminiKeyBtn: document.getElementById('save-gemini-key-btn') as HTMLButtonElement,
     clearGeminiKeyBtn: document.getElementById('clear-gemini-key-btn') as HTMLButtonElement,
@@ -509,10 +516,50 @@ function initApp(): void {
     el.cloudSyncDrawer.hidden = true;
   }
 
+  function getActiveAiParams() {
+    const cfg = store.getAiConfig();
+    const provider = cfg.provider;
+    const apiKey =
+      provider === 'groq'
+        ? cfg.groqKey || ''
+        : provider === 'openai'
+          ? cfg.openaiKey || ''
+          : cfg.geminiKey || '';
+    return {
+      provider,
+      apiKey,
+      customEndpoint: cfg.openaiEndpoint,
+      customModel: cfg.openaiModel
+    };
+  }
+
+  function syncSettingsFieldsFromConfig(overrideProvider?: AiProvider): void {
+    const cfg = store.getAiConfig();
+    const p = overrideProvider || cfg.provider;
+    el.aiProviderSelect.value = p;
+    el.openaiCustomFields.hidden = p !== 'openai';
+    if (p === 'groq') {
+      el.aiKeyLabel.textContent = 'Groq API Key (console.groq.com)';
+      el.geminiKeyInput.placeholder = 'gsk_...';
+      el.geminiKeyInput.value = cfg.groqKey || '';
+    } else if (p === 'openai') {
+      el.aiKeyLabel.textContent = 'OpenAI / OpenRouter API Key';
+      el.geminiKeyInput.placeholder = 'sk-...';
+      el.geminiKeyInput.value = cfg.openaiKey || '';
+      el.openaiEndpointInput.value = cfg.openaiEndpoint || 'https://api.openai.com/v1/chat/completions';
+      el.openaiModelInput.value = cfg.openaiModel || 'gpt-4o-mini';
+    } else {
+      el.aiKeyLabel.textContent = 'Gemini API Key (Google AI Studio)';
+      el.geminiKeyInput.placeholder = 'AIza...';
+      el.geminiKeyInput.value = cfg.geminiKey || '';
+    }
+  }
+
   function updateCoachKeyBadge(): void {
-    const hasKey = Boolean(store.getGeminiKey());
-    el.coachKeyBadge.textContent = hasKey ? 'Key Saved' : 'No Key';
-    el.coachKeyBadge.className = `sync-badge ${hasKey ? 'live' : 'snapshot'}`;
+    const { provider, apiKey } = getActiveAiParams();
+    const label = provider === 'groq' ? 'Groq' : provider === 'openai' ? 'OpenAI' : 'Gemini';
+    el.coachKeyBadge.textContent = apiKey ? `${label} Ready` : `${label}: No Key`;
+    el.coachKeyBadge.className = `sync-badge ${apiKey ? 'live' : 'snapshot'}`;
   }
 
   function switchCoachTab(tab: 'practice' | 'settings'): void {
@@ -531,9 +578,10 @@ function initApp(): void {
       el.coachOutput.innerHTML = '';
     }
     if (rubricText) el.coachRubricInput.value = rubricText;
-    el.geminiKeyInput.value = store.getGeminiKey();
+    syncSettingsFieldsFromConfig();
     updateCoachKeyBadge();
-    const initialTab = questionText || store.getGeminiKey() ? 'practice' : 'settings';
+    const hasKey = Boolean(getActiveAiParams().apiKey);
+    const initialTab = questionText || hasKey ? 'practice' : 'settings';
     switchCoachTab(initialTab);
     el.drawerOverlay.hidden = false;
     el.aiDrawer.hidden = false;
@@ -726,37 +774,30 @@ function initApp(): void {
     if (!btn) return;
     const job = activeJobs().find((j) => j.id === btn.dataset.jobid);
     if (!job) return;
+    selectedJobId = job.id;
     el.customJdTitle.value = `${job.title} @ ${job.company}`;
     el.customJdText.value = job.description || job.title;
     runJdAnalysis(job.title, job.description, job.tags);
   });
 
   el.analyzeJdBtn.addEventListener('click', () => {
+    selectedJobId = '';
     runJdAnalysis(el.customJdTitle.value, el.customJdText.value);
   });
 
-  el.aiGenerateJdBtn.addEventListener('click', async () => {
-    const key = store.getGeminiKey();
-    if (!key) {
-      openAiDrawer();
-      showToast('Save your Gemini API key first.');
-      return;
-    }
-    el.jdMatchResults.innerHTML = '<p class="muted-text">Generating tailored interview questions with Gemini...</p>';
-    const res = await generateQuestionsWithGemini({
-      apiKey: key,
-      jobTitle: el.customJdTitle.value || activeProfile().name,
-      jobDescription: el.customJdText.value
-    });
-    if (!res.ok) {
-      el.jdMatchResults.innerHTML = `<p class="muted-text" style="color:var(--danger);">${escapeHtml(res.error || 'Failed')}</p>`;
-      return;
-    }
-    lastAiQuestions = res.questions || [];
-    const modelNote = res.modelUsed ? `<p class="muted-text" style="margin-bottom:8px;">Generated via <strong>${escapeHtml(res.modelUsed)}</strong></p>` : '';
+  function renderAiJdQuestions(questions: GeminiGeneratedQuestion[], modelUsed?: string, fromCache = false): void {
+    lastAiQuestions = questions;
+    const badgeText = fromCache
+      ? `Instant Cache${modelUsed ? ` (${escapeHtml(modelUsed)})` : ''}`
+      : modelUsed
+        ? `Generated via ${escapeHtml(modelUsed)}`
+        : 'Generated';
     el.jdMatchResults.innerHTML = `
-      <h3>AI-Generated JD Practice Questions</h3>
-      ${modelNote}
+      <div class="vault-header">
+        <h3>AI-Generated JD Practice Questions</h3>
+        <button id="regen-ai-jd-btn" class="ghost-btn" type="button">Regenerate</button>
+      </div>
+      <p class="muted-text" style="margin-bottom:8px;"><strong>${badgeText}</strong></p>
       <div class="cards-stack">
         ${lastAiQuestions
           .map(
@@ -773,9 +814,57 @@ function initApp(): void {
           )
           .join('')}
       </div>`;
+  }
+
+  async function triggerAiJdGeneration(forceRefresh = false): Promise<void> {
+    const ai = getActiveAiParams();
+    if (!ai.apiKey) {
+      openAiDrawer();
+      switchCoachTab('settings');
+      showToast('Save an AI API key first (Groq or Gemini).');
+      return;
+    }
+
+    const title = el.customJdTitle.value || activeProfile().name;
+    const desc = el.customJdText.value;
+    const cacheKey = selectedJobId || `custom:${title.trim()}::${desc.trim().slice(0, 180)}`;
+
+    if (!forceRefresh) {
+      const cached = store.getCachedJdQuestions(cacheKey);
+      if (cached && cached.questions.length > 0) {
+        renderAiJdQuestions(cached.questions, cached.modelUsed, true);
+        return;
+      }
+    }
+
+    el.jdMatchResults.innerHTML = `<p class="muted-text">Generating tailored interview questions...</p>`;
+    const res = await generateQuestionsWithAi({
+      ...ai,
+      jobTitle: title,
+      jobDescription: desc,
+      onProgress: (msg) => {
+        el.jdMatchResults.innerHTML = `<p class="muted-text">${escapeHtml(msg)}</p>`;
+      }
+    });
+    if (!res.ok) {
+      el.jdMatchResults.innerHTML = `<p class="muted-text" style="color:var(--danger);">${escapeHtml(res.error || 'Failed')}</p>`;
+      return;
+    }
+    const questions = res.questions || [];
+    store.setCachedJdQuestions(cacheKey, { modelUsed: res.modelUsed, questions });
+    renderAiJdQuestions(questions, res.modelUsed, false);
+  }
+
+  el.aiGenerateJdBtn.addEventListener('click', () => {
+    void triggerAiJdGeneration(false);
   });
 
   el.jdMatchResults.addEventListener('click', (e) => {
+    const regenBtn = (e.target as HTMLElement).closest<HTMLElement>('#regen-ai-jd-btn');
+    if (regenBtn) {
+      void triggerAiJdGeneration(true);
+      return;
+    }
     const btn = (e.target as HTMLElement).closest<HTMLElement>('.promote-ai-btn');
     if (!btn) return;
     const item = lastAiQuestions[Number(btn.dataset.aiIdx)];
@@ -950,28 +1039,55 @@ function initApp(): void {
   el.coachTabPractice.addEventListener('click', () => switchCoachTab('practice'));
   el.coachTabSettings.addEventListener('click', () => switchCoachTab('settings'));
 
-  el.saveGeminiKeyBtn.addEventListener('click', () => {
-    store.setGeminiKey(el.geminiKeyInput.value);
+  el.aiProviderSelect.addEventListener('change', () => {
+    const nextProvider = el.aiProviderSelect.value as AiProvider;
+    store.setAiConfig({ provider: nextProvider });
+    syncSettingsFieldsFromConfig(nextProvider);
     updateCoachKeyBadge();
-    showToast('Gemini API key saved to browser localStorage.');
-    if (store.getGeminiKey()) switchCoachTab('practice');
+  });
+
+  el.saveGeminiKeyBtn.addEventListener('click', () => {
+    const p = el.aiProviderSelect.value as AiProvider;
+    const val = el.geminiKeyInput.value;
+    if (p === 'groq') {
+      store.setAiConfig({ provider: 'groq', groqKey: val });
+    } else if (p === 'openai') {
+      store.setAiConfig({
+        provider: 'openai',
+        openaiKey: val,
+        openaiEndpoint: el.openaiEndpointInput.value,
+        openaiModel: el.openaiModelInput.value
+      });
+    } else {
+      store.setAiConfig({ provider: 'gemini', geminiKey: val });
+    }
+    updateCoachKeyBadge();
+    showToast('AI provider settings saved locally.');
+    if (getActiveAiParams().apiKey) switchCoachTab('practice');
   });
 
   el.clearGeminiKeyBtn.addEventListener('click', () => {
-    store.setGeminiKey('');
+    const p = el.aiProviderSelect.value as AiProvider;
+    if (p === 'groq') store.setAiConfig({ groqKey: '' });
+    else if (p === 'openai') store.setAiConfig({ openaiKey: '' });
+    else store.setAiConfig({ geminiKey: '' });
     el.geminiKeyInput.value = '';
     updateCoachKeyBadge();
-    showToast('Gemini API key cleared.');
+    showToast('API key cleared.');
   });
 
   el.submitCoachBtn.addEventListener('click', async () => {
+    const ai = getActiveAiParams();
     el.coachOutput.hidden = false;
-    el.coachOutput.innerHTML = '<p class="muted-text">Evaluating answer with Gemini...</p>';
-    const res = await evaluateAnswerWithGemini({
-      apiKey: store.getGeminiKey(),
+    el.coachOutput.innerHTML = '<p class="muted-text">Evaluating answer...</p>';
+    const res = await evaluateAnswerWithAi({
+      ...ai,
       question: el.coachQuestionInput.value,
       seniorRubric: el.coachRubricInput.value || 'Evaluate depth, architecture trade-offs, security, and edge cases.',
-      candidateAnswer: el.coachAnswerInput.value
+      candidateAnswer: el.coachAnswerInput.value,
+      onProgress: (msg) => {
+        el.coachOutput.innerHTML = `<p class="muted-text">${escapeHtml(msg)}</p>`;
+      }
     });
 
     if (!res.ok || !res.evaluation) {

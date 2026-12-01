@@ -118,6 +118,18 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 - **Expected Result**: User progress, bookmarks, Retro Vault, and custom questions sync privately via the user's own GitHub account without requiring any Gist ID copy-paste.
 - **Final State**: Multi-device personal sync preserved privately in the user's GitHub Gist.
 
+### [HF-013] Multi-Provider Fast AI Support (Gemini, Groq, OpenAI / OpenRouter)
+- **Preconditions**: User opens AI Coach `API Key` tab and selects a provider (`gemini`, `groq`, or `openai`) with their personal API key (and optional custom endpoint/model for `openai`).
+- **Action**: User runs `"Evaluate My Answer"` or `"AI Extra Questions"`.
+- **Expected Result**: Routes request to the active provider (`https://api.groq.com/openai/v1/chat/completions` for `groq`, configurable endpoint for `openai`, or Gemini cascade for `gemini`), parses structured JSON response cleanly, and displays `modelUsed`.
+- **Final State**: Sub-second inference available via Groq/OpenAI-compatible providers in addition to Gemini.
+
+### [HF-014] Per-JD AI Question Cache (0ms Repeat Load & Cloud Sync)
+- **Preconditions**: User previously generated AI Extra Questions for a job or pasted JD text.
+- **Action**: User revisits/clicks `"AI Extra Questions"` on the same job/JD, clicks `"Regenerate"`, or backs up/restores via `"Save to Cloud"` / `"Load from Cloud"`.
+- **Expected Result**: Repeat clicks return cached questions immediately (`fromCache: true`, zero network calls); `"Regenerate"` bypasses cache and updates the cached entry; `exportBackupJson()` and `importBackupJson()` persist `jdAiCache` so GitHub Gist Cloud Sync carries cached JD questions across devices alongside `customQuestions`.
+- **Final State**: Instant repeat access across devices without redundant API calls.
+
 ---
 
 ## Negative Flows
@@ -212,7 +224,8 @@ Standalone **Interview Prep Hub** web application (`d:\Projects\Interview-Prep-H
 
 ## Recovery / Retry
 - `RR-001`: Remote `fetch` to `profiles.json` / `jobs.json` uses timeout guard and falls back silently to bundled snapshot; user can click "Retry Sync" manually.
-- `RR-002`: Gemini AI requests start at `gemini-3.8-flash` on every click and automatically cascade through active `flash` models from `/v1beta/models` upon `503`, `429`, `404`, `5xx`, or empty responses without persisting fallback state across clicks.
+- `RR-002`: Gemini AI requests start at `gemini-3.8-flash` on every click and automatically cascade through active `flash` and `pro` models from `/v1beta/models` upon `503`, `429`, `404`, `5xx`, or empty responses without persisting fallback state across clicks.
+- `RR-003`: Models returning `503`/`429` enter a temporary 2-minute in-memory cooldown so immediate follow-up clicks skip overloaded models in `0ms` and recover automatically after cooldown expiry; Gemini requests send `thinkingBudget: 0` (retrying without it if a model rejects the field with `400`) and enforce a per-model request timeout.
 
 ## Authentication / Authorization
 - `AUTH-001`: Public static site requires no login; Gemini AI Coach uses optional user-supplied BYO API key via header/endpoint (`x-goog-api-key`) solely from browser `localStorage`.

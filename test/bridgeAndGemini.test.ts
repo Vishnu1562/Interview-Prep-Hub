@@ -303,7 +303,8 @@ describe('[HF-001, HF-002, HF-009, NF-001, NF-002] Bridge Loader & Gemini Coach'
       question: 'Explain delegation',
       seniorRubric: 'Server-side query offloading',
       candidateAnswer: 'Delegation pushes Filter to Dataverse.',
-      fetchImpl: mockFetch as typeof fetch
+      fetchImpl: mockFetch as typeof fetch,
+      nowFn: () => Date.now() + 180_000
     });
 
     assert.strictEqual(second.ok, true);
