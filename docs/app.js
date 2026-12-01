@@ -553,6 +553,9 @@ function createStorageStore(storage              ) {
     writeRaw(KEYS.customQuestions, JSON.stringify(filtered));
   };
 
+  const getAllJdAiCache = ()                                         =>
+    readJson                                        (KEYS.jdAiCache, {});
+
   const exportBackupJson = ()         => {
     const payload                = {
       version: 1,
@@ -560,7 +563,8 @@ function createStorageStore(storage              ) {
       mastery: getMasteryMap(),
       bookmarks: getAllBookmarks(),
       retros: getRetros(),
-      customQuestions: getCustomQuestions()
+      customQuestions: getCustomQuestions(),
+      jdAiCache: getAllJdAiCache()
     };
     return JSON.stringify(payload, null, 2);
   };
@@ -620,6 +624,15 @@ function createStorageStore(storage              ) {
         (q) => q && typeof q.id === 'string' && typeof q.question === 'string' && q.question.trim().length > 0
       );
       writeRaw(KEYS.customQuestions, JSON.stringify(validCustom));
+    }
+    if (obj.jdAiCache && typeof obj.jdAiCache === 'object' && !Array.isArray(obj.jdAiCache)) {
+      const sanitizedCache                                         = {};
+      for (const [k, v] of Object.entries(obj.jdAiCache)) {
+        if (v && Array.isArray(v.questions)) {
+          sanitizedCache[k] = v;
+        }
+      }
+      writeRaw(KEYS.jdAiCache, JSON.stringify(sanitizedCache));
     }
     return { ok: true, importedRetros: obj.retros.length };
   };

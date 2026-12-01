@@ -52,6 +52,7 @@ export interface BackupPayload {
   bookmarks: PersonalBookmark[];
   retros: RetroEntry[];
   customQuestions?: QuestionItem[];
+  jdAiCache?: Record<string, CachedJdQuestionsEntry>;
 }
 
 export function createStorageStore(storage?: StorageLike) {
@@ -248,6 +249,9 @@ export function createStorageStore(storage?: StorageLike) {
     writeRaw(KEYS.customQuestions, JSON.stringify(filtered));
   };
 
+  const getAllJdAiCache = (): Record<string, CachedJdQuestionsEntry> =>
+    readJson<Record<string, CachedJdQuestionsEntry>>(KEYS.jdAiCache, {});
+
   const exportBackupJson = (): string => {
     const payload: BackupPayload = {
       version: 1,
@@ -255,7 +259,8 @@ export function createStorageStore(storage?: StorageLike) {
       mastery: getMasteryMap(),
       bookmarks: getAllBookmarks(),
       retros: getRetros(),
-      customQuestions: getCustomQuestions()
+      customQuestions: getCustomQuestions(),
+      jdAiCache: getAllJdAiCache()
     };
     return JSON.stringify(payload, null, 2);
   };
@@ -315,6 +320,15 @@ export function createStorageStore(storage?: StorageLike) {
         (q) => q && typeof q.id === 'string' && typeof q.question === 'string' && q.question.trim().length > 0
       );
       writeRaw(KEYS.customQuestions, JSON.stringify(validCustom));
+    }
+    if (obj.jdAiCache && typeof obj.jdAiCache === 'object' && !Array.isArray(obj.jdAiCache)) {
+      const sanitizedCache: Record<string, CachedJdQuestionsEntry> = {};
+      for (const [k, v] of Object.entries(obj.jdAiCache)) {
+        if (v && Array.isArray(v.questions)) {
+          sanitizedCache[k] = v;
+        }
+      }
+      writeRaw(KEYS.jdAiCache, JSON.stringify(sanitizedCache));
     }
     return { ok: true, importedRetros: obj.retros.length };
   };
